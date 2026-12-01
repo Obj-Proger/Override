@@ -56,11 +56,18 @@ public sealed record FillQuiz(
     IReadOnlyList<string> Answers, bool CaseSensitive)
     : Quiz(Id, Level, Prompt, Code, Explain);
 
-/// <summary>Point at the line with the bug. Line counts from 1.</summary>
+/// <summary>
+/// Point at the line with the bug. Lines count from 1. When a fix can reasonably go into more than one line,
+/// as with a missing break or code in the wrong order, each of them is accepted.
+/// </summary>
 public sealed record FindBugQuiz(
     string Id, Level? Level, string Prompt, string? Code, string? Explain,
-    int Line)
-    : Quiz(Id, Level, Prompt, Code, Explain);
+    IReadOnlyList<int> Lines)
+    : Quiz(Id, Level, Prompt, Code, Explain)
+{
+    /// <summary>Whether this line is one of the accepted answers.</summary>
+    public bool IsBug(int line) => Lines.Contains(line);
+}
 
 /// <summary>Put the lines in order. Lines are given in the correct order.</summary>
 public sealed record ParsonsQuiz(

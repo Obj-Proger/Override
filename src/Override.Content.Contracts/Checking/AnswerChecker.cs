@@ -29,7 +29,7 @@ public static class AnswerChecker
     public static bool Check(FillQuiz quiz, string answer) => Matches(quiz.Answers, quiz.CaseSensitive, answer);
 
     /// <summary>Line counts from 1, as in the content.</summary>
-    public static bool Check(FindBugQuiz quiz, int line) => line == quiz.Line;
+    public static bool Check(FindBugQuiz quiz, int line) => quiz.IsBug(line);
 
     /// <summary>The lines must be exactly the expected ones, in order; any distractor makes the answer wrong.</summary>
     public static bool Check(ParsonsQuiz quiz, IEnumerable<string> lines) => lines.SequenceEqual(quiz.Lines, StringComparer.Ordinal);

@@ -23,7 +23,7 @@
                                 disabled="@_answered"
                                 aria-pressed="@(_choice == index ? "true" : "false")"
                                 @onclick="() => _choice = index">
-                            @((MarkupString)choice.Options[index])
+                            <span class="option-text">@((MarkupString)choice.Options[index])</span>
                         </button>
                     </li>
                 }
@@ -47,7 +47,7 @@
                                    checked="@_selected.Contains(index)"
                                    disabled="@_answered"
                                    @onchange="() => Toggle(index)" />
-                            <span>@((MarkupString)multi.Options[index])</span>
+                            <span class="option-text">@((MarkupString)multi.Options[index])</span>
                         </label>
                     </li>
                 }
@@ -86,7 +86,7 @@
                     var line = i + 1;
                     <li>
                         <button type="button"
-                                class="code-line @OptionClass(line, line == findBug.Line, _line == line)"
+                                class="code-line @OptionClass(line, findBug.IsBug(line), _line == line)"
                                 disabled="@_answered"
                                 aria-label="@($"Строка {line}")"
                                 aria-pressed="@(_line == line ? "true" : "false")"

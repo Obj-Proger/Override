@@ -15,7 +15,7 @@
                 var index = i;
                 <li>
                     <div class="option @Mark(index == choice.Answer, Picked.Contains(index))">
-                        @((MarkupString)choice.Options[index])
+                        <span class="option-text">@((MarkupString)choice.Options[index])</span>
                         @Badge(index == choice.Answer, Picked.Contains(index))
                     </div>
                 </li>
@@ -31,7 +31,7 @@
                 var index = i;
                 <li>
                     <div class="option @Mark(multi.Answers.Contains(index), Picked.Contains(index))">
-                        @((MarkupString)multi.Options[index])
+                        <span class="option-text">@((MarkupString)multi.Options[index])</span>
                         @Badge(multi.Answers.Contains(index), Picked.Contains(index))
                     </div>
                 </li>
@@ -45,10 +45,10 @@
             {
                 var line = i + 1;
                 <li>
-                    <div class="code-line @Mark(line == findBug.Line, Result?.Given?.Line == line)">
+                    <div class="code-line @Mark(findBug.IsBug(line), Result?.Given?.Line == line)">
                         <span class="line-number" aria-hidden="true">@line</span>
                         <code>@((MarkupString)Lines[i])</code>
-                        @Badge(line == findBug.Line, Result?.Given?.Line == line)
+                        @Badge(findBug.IsBug(line), Result?.Given?.Line == line)
                     </div>
                 </li>
             }

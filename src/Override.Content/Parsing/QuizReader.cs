@@ -222,13 +222,14 @@ internal static class QuizReader
                 return null;
 
             var lineCount = code!.Split('\n').Length;
-            if (!Values.TryParseInt(d.Answer, out var line) || line < 1 || line > lineCount)
+            IReadOnlyList<int>? lines = Values.TryParseInt(d.Answer, out var single) ? [single] : Values.AsInts(d.Answer);
+            if (lines is not { Count: > 0 } || lines.Any(line => line < 1 || line > lineCount) || lines.Distinct().Count() != lines.Count)
             {
-                Error($"'answer' must be the number of the line with the bug, from 1 to {lineCount}.");
+                Error($"'answer' must be the number of the line with the bug, or a list of such numbers, from 1 to {lineCount}.");
                 return null;
             }
 
-            return new FindBugQuiz(id, level, prompt, code, explain, line);
+            return new FindBugQuiz(id, level, prompt, code, explain, lines);
         }
 
         Quiz? Parsons()

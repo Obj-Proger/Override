@@ -845,6 +845,12 @@ th {
     cursor: pointer;
 }
 
+/* Text with inline code stays one block: as separate flex items, its words and code would break into columns. */
+.option-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .option:hover:not(:disabled) {
     border-color: var(--accent);
 }

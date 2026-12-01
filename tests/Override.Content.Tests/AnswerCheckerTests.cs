@@ -80,17 +80,27 @@ public sealed class AnswerCheckerTests
     [Fact]
     public void FindBugCountsLinesFromOne()
     {
-        var quiz = new FindBugQuiz("q", null, "Where?", "a\nb", null, 2);
+        var quiz = new FindBugQuiz("q", null, "Where?", "a\nb", null, [2]);
 
         Assert.True(AnswerChecker.Check(quiz, 2));
         Assert.False(AnswerChecker.Check(quiz, 1));
     }
 
     [Fact]
+    public void FindBugAcceptsEveryListedLine()
+    {
+        var quiz = new FindBugQuiz("q", null, "Where?", "a\nb\nc", null, [1, 3]);
+
+        Assert.True(AnswerChecker.Check(quiz, 1));
+        Assert.True(AnswerChecker.Check(quiz, 3));
+        Assert.False(AnswerChecker.Check(quiz, 2));
+    }
+
+    [Fact]
     public void RecallIsNotCheckedBySiteAndCodeRuns()
     {
         Assert.False(AnswerChecker.IsChecked(new RecallQuiz("q", null, "Explain.", null, null, "Answer.")));
-        Assert.True(AnswerChecker.IsChecked(new FindBugQuiz("q", null, "Where?", "a", null, 1)));
+        Assert.True(AnswerChecker.IsChecked(new FindBugQuiz("q", null, "Where?", "a", null, [1])));
         Assert.True(AnswerChecker.Runs(new CodeQuiz("q", null, "Write.", null, null, "csharp", "", "", "")));
     }
 }
