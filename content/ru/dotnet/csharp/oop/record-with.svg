@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Неглубокая копия with</title>
+  <desc id="d">Код: var team = new Team("Бэкенд", список с Анной); var clone = team with { }. В стеке две переменные, team и clone, ссылаются на два разных объекта записи в куче. У обоих объектов свойство Name равно «Бэкенд», а свойство Members хранит одну и ту же ссылку на единственный список. Поэтому clone.Members.Add("Борис") меняет список, который видит и team.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .shared{fill:var(--fig-err-soft,#FDECEC);stroke:var(--fig-err,#C93636);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">Стек</text>
+  <rect x="20" y="38" width="160" height="250" rx="12" class="panel"/>
+  <rect x="36" y="70" width="128" height="40" rx="8" class="cell"/>
+  <text x="50" y="95" class="code">team</text>
+  <circle cx="146" cy="90" r="6" class="dot"/>
+  <rect x="36" y="186" width="128" height="40" rx="8" class="cell"/>
+  <text x="50" y="211" class="code">clone</text>
+  <circle cx="146" cy="206" r="6" class="dot"/>
+
+  <text x="220" y="26" class="h">Куча</text>
+  <rect x="220" y="38" width="480" height="250" rx="12" class="panel"/>
+
+  <rect x="240" y="54" width="220" height="84" rx="8" class="hl"/>
+  <text x="254" y="76" class="h">Team</text>
+  <text x="254" y="100" class="code">Name = "Бэкенд"</text>
+  <text x="254" y="124" class="code">Members =</text>
+  <circle cx="356" cy="119" r="6" class="dot"/>
+
+  <rect x="240" y="170" width="220" height="84" rx="8" class="hl"/>
+  <text x="254" y="192" class="h">Team (копия)</text>
+  <text x="254" y="216" class="code">Name = "Бэкенд"</text>
+  <text x="254" y="240" class="code">Members =</text>
+  <circle cx="356" cy="235" r="6" class="dot"/>
+
+  <rect x="520" y="120" width="160" height="62" rx="8" class="shared"/>
+  <text x="534" y="142" class="h">List&lt;string&gt;</text>
+  <text x="534" y="166" class="code">"Анна", "Борис"</text>
+  <text x="520" y="208" class="m">один список</text>
+  <text x="520" y="226" class="m">на две записи</text>
+
+  <path d="M152 90C196 90 204 96 232 96" class="arrow" marker-end="url(#ah)"/>
+  <path d="M152 206C196 206 204 212 232 212" class="arrow" marker-end="url(#ah)"/>
+  <path d="M362 119C430 119 470 136 512 144" class="arrow" marker-end="url(#ah)"/>
+  <path d="M362 235C430 235 470 176 512 164" class="arrow" marker-end="url(#ah)"/>
+</svg>

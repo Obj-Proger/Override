@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" role="img" aria-labelledby="t d">
+  <title id="t">Как выполняется итератор</title>
+  <desc id="d">Две колонки: слева цикл foreach, справа тело итератора Numbers с двумя yield return. Вызов Numbers() тело не выполняет и только создаёт объект-последовательность. Первый MoveNext запускает тело с начала до yield return 1 и возвращает true, Current равен 1. Второй MoveNext продолжает тело с места остановки до yield return 2. Третий MoveNext доходит до конца тела и возвращает false — цикл завершается.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .back{fill:none;stroke:var(--fig-ok,#1E8E4E);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+    .okhead{fill:var(--fig-ok,#1E8E4E)}
+    .ok{fill:var(--fig-ok,#1E8E4E);font:500 13px 'JetBrains Mono',Consolas,monospace}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+    <marker id="bk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="okhead"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">foreach (int n in Numbers())</text>
+  <rect x="20" y="38" width="240" height="330" rx="12" class="panel"/>
+  <rect x="36" y="54" width="208" height="36" rx="8" class="cell"/>
+  <text x="50" y="77" class="code">Numbers()</text>
+  <text x="36" y="108" class="m">тело ещё не выполнялось</text>
+  <rect x="36" y="124" width="208" height="36" rx="8" class="hl"/>
+  <text x="50" y="147" class="code">MoveNext() №1</text>
+  <rect x="36" y="214" width="208" height="36" rx="8" class="hl"/>
+  <text x="50" y="237" class="code">MoveNext() №2</text>
+  <rect x="36" y="304" width="208" height="36" rx="8" class="hl"/>
+  <text x="50" y="327" class="code">MoveNext() №3</text>
+
+  <text x="420" y="26" class="h">IEnumerable&lt;int&gt; Numbers()</text>
+  <rect x="420" y="38" width="280" height="330" rx="12" class="panel"/>
+  <text x="436" y="76" class="code">{</text>
+  <rect x="436" y="94" width="248" height="36" rx="8" class="cell"/>
+  <text x="450" y="117" class="code">Console.Write("старт");</text>
+  <rect x="436" y="138" width="248" height="36" rx="8" class="cell"/>
+  <text x="450" y="161" class="code">yield return 1;</text>
+  <rect x="436" y="228" width="248" height="36" rx="8" class="cell"/>
+  <text x="450" y="251" class="code">yield return 2;</text>
+  <text x="436" y="334" class="code">}</text>
+
+  <path d="M244 136C320 136 360 112 428 112" class="arrow" marker-end="url(#ah)"/>
+  <text x="300" y="116" class="m">с начала</text>
+  <path d="M428 160C360 160 320 156 252 154" class="back" marker-end="url(#bk)"/>
+  <text x="276" y="182" class="ok">true, Current = 1</text>
+
+  <path d="M244 226C320 226 360 202 428 200" class="arrow" marker-end="url(#ah)"/>
+  <text x="300" y="206" class="m">продолжает</text>
+  <path d="M428 250C360 250 320 246 252 244" class="back" marker-end="url(#bk)"/>
+  <text x="276" y="272" class="ok">true, Current = 2</text>
+
+  <path d="M244 322C320 322 360 330 428 330" class="arrow" marker-end="url(#ah)"/>
+  <text x="276" y="308" class="ok">конец тела → false</text>
+</svg>

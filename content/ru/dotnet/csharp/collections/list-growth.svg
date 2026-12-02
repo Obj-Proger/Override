@@ -53,7 +53,7 @@
   <rect x="340" y="232" width="60" height="56" rx="6" class="cell"/>
   <rect x="400" y="232" width="60" height="56" rx="6" class="cell"/>
   <rect x="460" y="232" width="60" height="56" rx="6" class="cell"/>
-  <text x="490" y="304" class="m" text-anchor="middle">свободно</text>
-  <text x="540" y="266" class="m">следующие 3 Add</text>
-  <text x="540" y="284" class="m">обойдутся без копирования</text>
+  <text x="430" y="304" class="m" text-anchor="middle">свободно</text>
+  <text x="540" y="266" class="m">ещё 3 Add пройдут</text>
+  <text x="540" y="284" class="m">без копирования</text>
 </svg>

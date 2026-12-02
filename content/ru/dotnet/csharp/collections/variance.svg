@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Ковариантность, контравариантность и инвариантность</title>
+  <desc id="d">Три строки. Первая, out T, ковариантность: IEnumerable of string можно присвоить IEnumerable of object, потому что интерфейс только отдаёт элементы. Вторая, in T, контравариантность: IComparer of object можно присвоить IComparer of string, потому что интерфейс только принимает элементы. Третья, без пометки, инвариантность: List of string нельзя присвоить List of object, потому что список и принимает, и отдаёт элементы — через List of object в список строк можно было бы добавить число.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .bad{fill:var(--fig-err-soft,#FDECEC);stroke:var(--fig-err,#C93636);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .ok{fill:var(--fig-ok,#1E8E4E);font:600 14px Inter,system-ui,sans-serif}
+    .no{fill:var(--fig-err,#C93636);font:600 14px Inter,system-ui,sans-serif}
+    .arrow{fill:none;stroke:var(--fig-ok,#1E8E4E);stroke-width:2}
+    .noarrow{fill:none;stroke:var(--fig-err,#C93636);stroke-width:2;stroke-dasharray:6 4}
+    .okhead{fill:var(--fig-ok,#1E8E4E)}
+    .nohead{fill:var(--fig-err,#C93636)}
+  </style>
+  <defs>
+    <marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="okhead"/>
+    </marker>
+    <marker id="no" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="nohead"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="20" width="680" height="80" rx="12" class="panel"/>
+  <text x="36" y="46" class="h">out T</text>
+  <text x="36" y="66" class="m">только отдаёт T</text>
+  <rect x="180" y="38" width="190" height="44" rx="8" class="hl"/>
+  <text x="275" y="65" class="code" text-anchor="middle">IEnumerable&lt;string&gt;</text>
+  <path d="M370 60H432" class="arrow" marker-end="url(#ok)"/>
+  <text x="401" y="52" class="ok" text-anchor="middle">можно</text>
+  <rect x="440" y="38" width="190" height="44" rx="8" class="hl"/>
+  <text x="535" y="65" class="code" text-anchor="middle">IEnumerable&lt;object&gt;</text>
+  <text x="646" y="58" class="m">строку</text>
+  <text x="646" y="76" class="m">читают</text>
+
+  <rect x="20" y="110" width="680" height="80" rx="12" class="panel"/>
+  <text x="36" y="136" class="h">in T</text>
+  <text x="36" y="156" class="m">только принимает T</text>
+  <rect x="180" y="128" width="190" height="44" rx="8" class="hl"/>
+  <text x="275" y="155" class="code" text-anchor="middle">IComparer&lt;object&gt;</text>
+  <path d="M370 150H432" class="arrow" marker-end="url(#ok)"/>
+  <text x="401" y="142" class="ok" text-anchor="middle">можно</text>
+  <rect x="440" y="128" width="190" height="44" rx="8" class="hl"/>
+  <text x="535" y="155" class="code" text-anchor="middle">IComparer&lt;string&gt;</text>
+  <text x="646" y="148" class="m">сравнит</text>
+  <text x="646" y="166" class="m">и строки</text>
+
+  <rect x="20" y="200" width="680" height="80" rx="12" class="panel"/>
+  <text x="36" y="226" class="h">без пометки</text>
+  <text x="36" y="246" class="m">принимает и отдаёт</text>
+  <rect x="180" y="218" width="190" height="44" rx="8" class="bad"/>
+  <text x="275" y="245" class="code" text-anchor="middle">List&lt;string&gt;</text>
+  <path d="M370 240H432" class="noarrow" marker-end="url(#no)"/>
+  <text x="401" y="232" class="no" text-anchor="middle">нельзя</text>
+  <rect x="440" y="218" width="190" height="44" rx="8" class="bad"/>
+  <text x="535" y="245" class="code" text-anchor="middle">List&lt;object&gt;</text>
+  <text x="646" y="238" class="m">Add(42) —</text>
+  <text x="646" y="256" class="m">в строки?</text>
+</svg>

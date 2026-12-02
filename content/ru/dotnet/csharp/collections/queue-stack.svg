@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 290" role="img" aria-labelledby="t d">
+  <title id="t">Очередь и стек</title>
+  <desc id="d">Слева очередь Queue: элементы добавлялись в порядке 1, 2, 3, 4. Enqueue ставит новый элемент в конец, справа, а Dequeue забирает из начала, слева, — первым выйдет 1. Справа стек Stack: элементы клались в порядке 1, 2, 3. Push кладёт наверх, Pop и Peek работают с верхним элементом — первым выйдет 3.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .next{fill:var(--fig-ok-soft,#E3F5EA);stroke:var(--fig-ok,#1E8E4E);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .big{fill:var(--fig-text,#26262C);font:600 18px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">Queue&lt;T&gt; — FIFO</text>
+  <rect x="20" y="38" width="420" height="240" rx="12" class="panel"/>
+  <text x="36" y="64" class="m">первым пришёл — первым ушёл</text>
+  <rect x="110" y="120" width="56" height="56" rx="6" class="next"/>
+  <text x="138" y="155" class="big" text-anchor="middle">1</text>
+  <rect x="166" y="120" width="56" height="56" rx="6" class="hl"/>
+  <text x="194" y="155" class="big" text-anchor="middle">2</text>
+  <rect x="222" y="120" width="56" height="56" rx="6" class="hl"/>
+  <text x="250" y="155" class="big" text-anchor="middle">3</text>
+  <rect x="278" y="120" width="56" height="56" rx="6" class="hl"/>
+  <text x="306" y="155" class="big" text-anchor="middle">4</text>
+  <text x="138" y="200" class="m" text-anchor="middle">начало</text>
+  <text x="306" y="200" class="m" text-anchor="middle">конец</text>
+
+  <path d="M104 148H40" class="arrow" marker-end="url(#ah)"/>
+  <text x="36" y="104" class="code">Dequeue()</text>
+  <text x="36" y="232" class="m">Dequeue и Peek — из начала:</text>
+  <text x="36" y="252" class="m">выйдет 1, добавленный раньше всех</text>
+  <path d="M420 148H342" class="arrow" marker-end="url(#ah)"/>
+  <text x="424" y="104" class="code" text-anchor="end">Enqueue(5)</text>
+
+  <text x="470" y="26" class="h">Stack&lt;T&gt; — LIFO</text>
+  <rect x="470" y="38" width="230" height="240" rx="12" class="panel"/>
+  <rect x="540" y="104" width="90" height="48" rx="6" class="next"/>
+  <text x="585" y="135" class="big" text-anchor="middle">3</text>
+  <rect x="540" y="152" width="90" height="48" rx="6" class="hl"/>
+  <text x="585" y="183" class="big" text-anchor="middle">2</text>
+  <rect x="540" y="200" width="90" height="48" rx="6" class="hl"/>
+  <text x="585" y="231" class="big" text-anchor="middle">1</text>
+  <text x="640" y="133" class="m">верх</text>
+  <text x="640" y="229" class="m">низ</text>
+
+  <path d="M560 58V96" class="arrow" marker-end="url(#ah)"/>
+  <text x="550" y="76" class="code" text-anchor="end">Push</text>
+  <path d="M610 96V58" class="arrow" marker-end="url(#ah)"/>
+  <text x="620" y="70" class="code">Pop,</text>
+  <text x="620" y="88" class="code">Peek</text>
+  <text x="585" y="268" class="m" text-anchor="middle">последний уходит первым</text>
+</svg>

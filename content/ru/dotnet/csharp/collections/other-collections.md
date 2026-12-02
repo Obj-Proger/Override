@@ -136,6 +136,8 @@ Console.WriteLine(stack.Pop());   // второй: забрать верхний
 Console.WriteLine(stack.Pop());   // первый
 ```
 
+![Очередь и стек](queue-stack.svg "Очередь отдаёт самый ранний элемент, стек — самый поздний")
+
 `Dequeue`, `Pop` и `Peek` на **пустой** коллекции бросают `InvalidOperationException`. Безопасные версии — `TryDequeue`, `TryPop`, `TryPeek` с `out`-параметром. Все эти операции — O(1).
 
 Где применяются:

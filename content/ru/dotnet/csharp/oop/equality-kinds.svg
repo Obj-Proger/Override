@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Ссылочное равенство и равенство по значению</title>
+  <desc id="d">В стеке три переменные: a, b и c. Переменные a и c ссылаются на один объект Money с суммой 100 и валютой RUB. Переменная b ссылается на другой объект Money с теми же значениями. ReferenceEquals(a, c) — true, это один объект. ReferenceEquals(a, b) — false, объекты разные. a.Equals(b) — true, если Equals переопределён и сравнивает поля.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .ok{fill:var(--fig-ok,#1E8E4E);font:500 13px 'JetBrains Mono',Consolas,monospace}
+    .no{fill:var(--fig-err,#C93636);font:500 13px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">Стек</text>
+  <rect x="20" y="38" width="140" height="190" rx="12" class="panel"/>
+  <rect x="36" y="56" width="108" height="40" rx="8" class="cell"/>
+  <text x="50" y="81" class="code">a</text>
+  <circle cx="126" cy="76" r="6" class="dot"/>
+  <rect x="36" y="112" width="108" height="40" rx="8" class="cell"/>
+  <text x="50" y="137" class="code">c</text>
+  <circle cx="126" cy="132" r="6" class="dot"/>
+  <rect x="36" y="172" width="108" height="40" rx="8" class="cell"/>
+  <text x="50" y="197" class="code">b</text>
+  <circle cx="126" cy="192" r="6" class="dot"/>
+
+  <text x="200" y="26" class="h">Куча</text>
+  <rect x="200" y="38" width="250" height="190" rx="12" class="panel"/>
+  <rect x="250" y="70" width="180" height="62" rx="8" class="hl"/>
+  <text x="264" y="94" class="h">Money</text>
+  <text x="264" y="118" class="code">100, "RUB"</text>
+  <rect x="250" y="156" width="180" height="62" rx="8" class="hl"/>
+  <text x="264" y="180" class="h">Money (другой)</text>
+  <text x="264" y="204" class="code">100, "RUB"</text>
+
+  <path d="M132 76C180 76 200 92 242 96" class="arrow" marker-end="url(#ah)"/>
+  <path d="M132 132C180 132 200 114 242 108" class="arrow" marker-end="url(#ah)"/>
+  <path d="M132 192C180 192 200 188 242 187" class="arrow" marker-end="url(#ah)"/>
+
+  <text x="476" y="26" class="h">Сравнения</text>
+  <rect x="476" y="38" width="224" height="190" rx="12" class="panel"/>
+  <text x="492" y="68" class="code">ReferenceEquals(a, c)</text>
+  <text x="492" y="88" class="ok">true — один объект</text>
+  <text x="492" y="124" class="code">ReferenceEquals(a, b)</text>
+  <text x="492" y="144" class="no">false — два объекта</text>
+  <text x="492" y="180" class="code">a.Equals(b)</text>
+  <text x="492" y="200" class="ok">true — поля равны,</text>
+  <text x="492" y="218" class="m">если Equals переопределён</text>
+
+  <text x="20" y="262" class="m">Ссылочное равенство: это один и тот же объект. Равенство по значению: объекты разные,</text>
+  <text x="20" y="282" class="m">но данные одинаковые. Для класса без переопределений и ==, и Equals сравнивают ссылки.</text>
+</svg>

@@ -57,6 +57,6 @@
 
   <path d="M394 124C430 124 430 92 460 90" class="arrow" marker-end="url(#ah)"/>
   <path d="M394 220C430 220 430 254 460 256" class="arrow" marker-end="url(#ah)"/>
-  <path d="M640 114C640 126 640 132 640 140" class="chain" marker-end="url(#ah)"/>
-  <text x="560" y="134" class="m">следующая</text>
+  <path d="M664 114C664 126 664 132 664 140" class="chain" marker-end="url(#ah)"/>
+  <text x="652" y="132" class="m" text-anchor="end">следующая</text>
 </svg>
