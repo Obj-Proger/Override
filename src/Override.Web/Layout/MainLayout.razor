@@ -34,11 +34,11 @@
 
                 if (section.Path == _path)
                 {
-                    <span aria-current="page">@section.Title</span>
+                    <span aria-current="page">@(section.Title)</span>
                 }
                 else
                 {
-                    <a href="@section.Path">@section.Title</a>
+                    <a href="@(section.Path)">@(section.Title)</a>
                 }
             }
         </nav>

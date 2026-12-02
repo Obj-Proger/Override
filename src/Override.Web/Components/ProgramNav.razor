@@ -46,7 +46,7 @@ else
         if (section == _open)
         {
             <div class="program-open">
-                <a class="program-open-title" href="@section.Path" aria-current="@(section.Path == Path ? "page" : null)">
+                <a class="program-open-title" href="@(section.Path)" aria-current="@(section.Path == Path ? "page" : null)">
                     <span>@title</span>
                     <span class="program-count is-open">@DoneOf(topics)</span>
                 </a>
@@ -60,7 +60,7 @@ else
         }
         else
         {
-            <a class="program-section" href="@section.Path">
+            <a class="program-section" href="@(section.Path)">
                 <span>@title</span>
                 <span class="program-count">@DoneOf(topics)</span>
             </a>

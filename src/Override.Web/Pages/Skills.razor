@@ -31,7 +31,7 @@
                 <h2>@stack.Stack.Title <span class="level-tag">@Labels.Of(stack.Level)</span></h2>
                 @foreach (var section in stack.Sections)
                 {
-                    <h3 class="skills-section">@section.Title</h3>
+                    <h3 class="skills-section">@(section.Title)</h3>
                     <ul class="topic-rows">
                         @foreach (var topic in section.Topics)
                         {
