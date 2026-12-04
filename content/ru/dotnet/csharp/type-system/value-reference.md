@@ -68,6 +68,8 @@ id: copy-reference
 type: output
 prompt: Что выведет код?
 code: |
+  using System.Text;
+
   var a = new StringBuilder("кот");
   var b = a;
   b.Append("ик");
@@ -77,6 +79,8 @@ explain: |
   `StringBuilder` — класс, ссылочный тип. `b = a` копирует ссылку, и обе переменные указывают на один объект. `Append` меняет этот объект.
 variants:
   - code: |
+      using System.Text;
+
       var a = new StringBuilder("кот");
       var b = a;
       b = new StringBuilder("пёс");
@@ -223,6 +227,8 @@ id: builder-param
 type: output
 prompt: Что выведет код?
 code: |
+  using System.Text;
+
   var text = new StringBuilder("a");
   Add(text);
   Console.WriteLine(text.ToString());
@@ -447,6 +453,8 @@ type: output
 part: "Два вида типов"
 prompt: Что выведет код?
 code: |
+  using System.Text;
+
   var first = new StringBuilder("1");
   var second = first;
   second.Append("2");
@@ -569,6 +577,8 @@ type: output
 part: "Сравнение: значения и ссылки"
 prompt: Что выведет код?
 code: |
+  using System.Text;
+
   var a = new StringBuilder("x");
   var b = new StringBuilder("x");
   Console.WriteLine(a == b);

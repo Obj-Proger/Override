@@ -306,6 +306,8 @@ id: builder-output
 type: output
 prompt: Что выведет код?
 code: |
+  using System.Text;
+
   var builder = new StringBuilder("кот");
   builder.Append("ик").Insert(0, "[").Append("]");
   Console.WriteLine(builder.ToString());
@@ -314,6 +316,8 @@ explain: |
   `Append` дописывает в конец, `Insert(0, ...)` — в начало. Каждый вызов возвращает тот же `StringBuilder`, поэтому их можно соединять в цепочку.
 variants:
   - code: |
+      using System.Text;
+
       var builder = new StringBuilder();
       for (int i = 1; i <= 3; i++)
           builder.Append(i).Append(';');
@@ -681,6 +685,8 @@ type: output
 part: "StringBuilder"
 prompt: Что выведет код?
 code: |
+  using System.Text;
+
   var builder = new StringBuilder();
   builder.Append("ab").Append(3).Append('c');
   Console.WriteLine(builder.Length);

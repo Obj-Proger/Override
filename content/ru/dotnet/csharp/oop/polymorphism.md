@@ -278,11 +278,14 @@ variants:
 Следствие: перегрузка выбирается по **объявленным** типам, а не по настоящим.
 
 ```csharp
-void Feed(Animal a) => Console.WriteLine("животное");
-void Feed(Dog d) => Console.WriteLine("собака");
-
 Animal pet = new Dog();
-Feed(pet);  // «животное»: переменная типа Animal, перегрузка выбрана при компиляции
+Keeper.Feed(pet);  // «животное»: переменная типа Animal, перегрузка выбрана при компиляции
+
+static class Keeper
+{
+    public static void Feed(Animal a) => Console.WriteLine("животное");
+    public static void Feed(Dog d) => Console.WriteLine("собака");
+}
 ```
 
 **`sealed override`** запрещает переопределять метод дальше по иерархии: наследники наследника получат эту версию.
@@ -293,10 +296,13 @@ type: output
 prompt: Что выведет код?
 code: |
   Animal pet = new Dog();
-  Feed(pet);
+  Keeper.Feed(pet);
 
-  void Feed(Animal a) => Console.WriteLine("животное");
-  void Feed(Dog d) => Console.WriteLine("собака");
+  static class Keeper
+  {
+      public static void Feed(Animal a) => Console.WriteLine("животное");
+      public static void Feed(Dog d) => Console.WriteLine("собака");
+  }
 
   class Animal { }
   class Dog : Animal { }
@@ -306,10 +312,13 @@ explain: |
 variants:
   - code: |
       var pet = new Dog();
-      Feed(pet);
+      Keeper.Feed(pet);
 
-      void Feed(Animal a) => Console.WriteLine("животное");
-      void Feed(Dog d) => Console.WriteLine("собака");
+      static class Keeper
+      {
+          public static void Feed(Animal a) => Console.WriteLine("животное");
+          public static void Feed(Dog d) => Console.WriteLine("собака");
+      }
 
       class Animal { }
       class Dog : Animal { }
@@ -725,10 +734,13 @@ part: "Перегрузка и переопределение"
 prompt: Что выведет код?
 code: |
   Shape s = new Circle();
-  Console.WriteLine(Describe(s) + " " + s.Name());
+  Console.WriteLine(Info.Describe(s) + " " + s.Name());
 
-  string Describe(Shape x) => "фигура";
-  string Describe(Circle x) => "круг";
+  static class Info
+  {
+      public static string Describe(Shape x) => "фигура";
+      public static string Describe(Circle x) => "круг";
+  }
 
   class Shape { public virtual string Name() => "shape"; }
   class Circle : Shape { public override string Name() => "circle"; }

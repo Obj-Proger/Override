@@ -347,49 +347,63 @@ variants:
 Несколько методов могут называться одинаково, если у них разные **списки параметров**: количество, типы или модификаторы `ref`/`out`. Это **перегрузка** (overloading):
 
 ```csharp
-void Print(int value) => Console.WriteLine($"int {value}");
-void Print(long value) => Console.WriteLine($"long {value}");
-void Print(double value) => Console.WriteLine($"double {value}");
-void Print(string value) => Console.WriteLine($"string {value}");
+static class Printer
+{
+    public static void Print(int value) => Console.WriteLine($"int {value}");
+    public static void Print(long value) => Console.WriteLine($"long {value}");
+    public static void Print(double value) => Console.WriteLine($"double {value}");
+    public static void Print(string value) => Console.WriteLine($"string {value}");
+}
 ```
+
+Перегружать можно только методы класса. Локальные функции — а именно ими становятся методы, объявленные прямо в файле с top-level statements, — перегрузку не поддерживают: две функции с одним именем дают ошибку компиляции. Поэтому в примерах про перегрузку методы лежат в классе и вызываются через его имя: `Printer.Print(5)`.
 
 **Тип результата перегрузки не различает.** Методы `int Parse(string s)` и `long Parse(string s)` с одинаковыми параметрами — ошибка: по вызову `Parse("5")` не понять, какой из них нужен.
 
 Какую перегрузку выбрать, компилятор решает по типам аргументов:
 
-1. Если есть перегрузка с точно таким типом, выбирается она: `Print(5)` — `int`, `Print(5L)` — `long`.
-2. Если точной нет, выбирается та, до которой аргумент можно расширить «ближе всего»: `Print(5f)` — `double`, ведь для `float` перегрузки нет, а `float` расширяется до `double`.
+1. Если есть перегрузка с точно таким типом, выбирается она: `Printer.Print(5)` — `int`, `Printer.Print(5L)` — `long`.
+2. Если точной нет, выбирается та, до которой аргумент можно расширить «ближе всего»: `Printer.Print(5f)` — `double`, ведь для `float` перегрузки нет, а `float` расширяется до `double`.
 3. Если подходящих несколько и ни одна не лучше другой, компилятор сообщает о неоднозначности.
 
-Ловушка: `char` расширяется до `int`, поэтому `Print('A')` вызовет `Print(int)` и выведет `int 65`, а не букву.
+Ловушка: `char` расширяется до `int`, поэтому `Printer.Print('A')` вызовет `Print(int)` и выведет `int 65`, а не букву.
 
 ```quiz
 id: overload-pick
 type: output
 prompt: Что выведет код?
 code: |
-  Print(5f);
+  Printer.Print(5f);
 
-  void Print(int value) => Console.WriteLine("int");
-  void Print(double value) => Console.WriteLine("double");
+  static class Printer
+  {
+      public static void Print(int value) => Console.WriteLine("int");
+      public static void Print(double value) => Console.WriteLine("double");
+  }
 answer: double
 explain: |
   Перегрузки для `float` нет. `float` неявно расширяется до `double`, а в `int` неявно не превращается, поэтому выбирается `Print(double)`.
 variants:
   - code: |
-      Print('A');
+      Printer.Print('A');
 
-      void Print(int value) => Console.WriteLine("int");
-      void Print(string value) => Console.WriteLine("string");
+      static class Printer
+      {
+          public static void Print(int value) => Console.WriteLine("int");
+          public static void Print(string value) => Console.WriteLine("string");
+      }
     answer: int
     explain: |
       `char` неявно расширяется до `int`, а в `string` сам не превращается. Поэтому вызывается `Print(int)`.
   - code: |
       byte small = 1;
-      Print(small);
+      Printer.Print(small);
 
-      void Print(int value) => Console.WriteLine("int");
-      void Print(long value) => Console.WriteLine("long");
+      static class Printer
+      {
+          public static void Print(int value) => Console.WriteLine("int");
+          public static void Print(long value) => Console.WriteLine("long");
+      }
     answer: int
     explain: |
       `byte` расширяется и до `int`, и до `long`. Выбирается более близкое расширение — `int`, потому что `int` сам расширяется до `long`, а не наоборот.
@@ -697,19 +711,25 @@ type: output
 part: "Перегрузка"
 prompt: Что выведет код?
 code: |
-  Show('7');
+  Printer.Show('7');
 
-  void Show(int value) => Console.WriteLine("число");
-  void Show(string value) => Console.WriteLine("строка");
+  static class Printer
+  {
+      public static void Show(int value) => Console.WriteLine("число");
+      public static void Show(string value) => Console.WriteLine("строка");
+  }
 answer: число
 explain: |
   `'7'` — это `char`, а не строка. `char` неявно расширяется до `int`, поэтому вызывается `Show(int)`.
 variants:
   - code: |
-      Show(7L);
+      Printer.Show(7L);
 
-      void Show(int value) => Console.WriteLine("int");
-      void Show(double value) => Console.WriteLine("double");
+      static class Printer
+      {
+          public static void Show(int value) => Console.WriteLine("int");
+          public static void Show(double value) => Console.WriteLine("double");
+      }
     answer: double
     explain: |
       `7L` — `long`. В `int` он неявно не превращается, а в `double` — превращается, поэтому вызывается `Show(double)`.
@@ -837,10 +857,13 @@ type: output
 part: "Перегрузка"
 prompt: Что выведет код?
 code: |
-  Show(5);
+  Printer.Show(5);
 
-  void Show(long value) => Console.WriteLine("long");
-  void Show(double value) => Console.WriteLine("double");
+  static class Printer
+  {
+      public static void Show(long value) => Console.WriteLine("long");
+      public static void Show(double value) => Console.WriteLine("double");
+  }
 answer: long
 explain: |
   Перегрузки для `int` нет, но `int` расширяется и до `long`, и до `double`. Выбирается `long`: он сам расширяется до `double`, значит, это более близкое расширение.
