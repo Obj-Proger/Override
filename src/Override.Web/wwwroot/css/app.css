@@ -673,6 +673,11 @@ h1[tabindex="-1"]:focus {
     margin-top: 44px;
 }
 
+.step-nav-where,
+.step-nav-arrow {
+    display: none;
+}
+
 .button,
 .button-primary {
     display: inline-flex;
@@ -2126,8 +2131,49 @@ textarea.answer-input {
 
 @media (max-width: 600px) {
     .topbar-settings,
-    .review-text {
+    .review-text,
+    .step-nav-long {
         display: none;
+    }
+
+    .step-nav-arrow {
+        display: inline;
+    }
+
+    /* The step bar of a lesson sticks to the bottom: Back, where you are, Next. */
+    .step-nav {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        align-items: center;
+        margin: 32px -14px 0;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--border);
+        background: var(--bg);
+    }
+
+    .step-nav .button,
+    .step-nav .button-primary {
+        height: 44px;
+        padding: 0 16px;
+    }
+
+    .step-nav-where {
+        display: grid;
+        flex: 1 1 auto;
+        min-width: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.3;
+        text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .step-nav-where strong {
+        color: var(--strong);
+        font-size: 14px;
     }
 
     .sidebar-settings {

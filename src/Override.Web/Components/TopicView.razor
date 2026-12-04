@@ -79,22 +79,24 @@
             }
         </section>
 
-        <nav class="lesson-nav" aria-label="Переход по шагам">
+        @* On a phone the bar sticks to the bottom of the screen, so the next step is always under the thumb. *@
+        <nav class="lesson-nav step-nav" aria-label="Переход по шагам">
             @if (_current > 0)
             {
-                <a class="button" href="@StepHref(_current - 1)">Назад</a>
+                <a class="button" href="@StepHref(_current - 1)" aria-label="Назад: @Labels.Of(Topic.Steps[_current - 1])"><span aria-hidden="true" class="step-nav-arrow">←</span><span class="step-nav-long">Назад</span></a>
             }
+            <span class="step-nav-where" aria-hidden="true"><strong>@(_current + 1) / @Topic.Steps.Count</strong> @Labels.Of(CurrentStep)</span>
             @if (_current + 1 < Topic.Steps.Count)
             {
-                <a class="button-primary" href="@StepHref(_current + 1)">Дальше: @Labels.Of(Topic.Steps[_current + 1])</a>
+                <a class="button-primary" href="@StepHref(_current + 1)">Дальше<span class="step-nav-long">: @Labels.Of(Topic.Steps[_current + 1])</span><span aria-hidden="true" class="step-nav-arrow">&nbsp;→</span></a>
             }
             else if (Topic.Test.Count > 0)
             {
-                <a class="button-primary" href="@TestHref">Пройти тест по теме</a>
+                <a class="button-primary" href="@TestHref">Пройти тест<span class="step-nav-long">&nbsp;по теме</span></a>
             }
             else if (_next is not null)
             {
-                <a class="button-primary" href="@_next.Path">Следующая тема: @_next.Title</a>
+                <a class="button-primary" href="@_next.Path">Следующая тема<span class="step-nav-long">: @_next.Title</span></a>
             }
         </nav>
         <p class="report-link"><a href="@ReportUrl" target="_blank" rel="noopener">Нашли неточность в этом шаге?</a></p>
