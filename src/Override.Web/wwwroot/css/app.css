@@ -2152,6 +2152,12 @@ textarea.answer-input {
         background: var(--bg);
     }
 
+    /* While typing, the keyboard and the symbol keys take the bottom: the bar goes back into the page. */
+    body:has(.code-keys.is-visible) .step-nav,
+    body:has(.lesson input:focus, .lesson textarea:focus) .step-nav {
+        position: static;
+    }
+
     .step-nav .button,
     .step-nav .button-primary {
         height: 44px;
