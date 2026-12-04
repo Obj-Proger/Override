@@ -1,9 +1,12 @@
 @* A section: its own topics, then each subsection with all of its topics. *@
+@implements IDisposable
+@inject ProgressStore Progress
+
 <PageTitle>@Section.Title · Override</PageTitle>
 
 <div class="catalog">
     <h1>@Section.Title</h1>
-    <p class="catalog-lead">@Labels.Topics(Section.TopicsIn().Count())</p>
+    <ProgressSummary Topics="Section.TopicsIn()" />
 
     @if (Section.Topics.Count > 0)
     {
@@ -16,7 +19,10 @@
         var title = $"{i + 1}. {child.Title}";
 
         <section class="catalog-group">
-            <h2><a href="@child.Path">@title</a></h2>
+            <h2 class="catalog-group-title">
+                <a href="@child.Path">@title</a>
+                <span class="group-count @(AllDone(child) ? "is-done" : null)">@DoneOf(child)</span>
+            </h2>
             <TopicRows Topics="child.TopicsIn()" />
         </section>
     }
@@ -25,4 +31,18 @@
 @code {
     [Parameter, EditorRequired]
     public SectionEntry Section { get; set; } = default!;
+
+    protected override void OnInitialized() => Progress.Changed += OnProgressChanged;
+
+    private string DoneOf(SectionEntry section)
+    {
+        var topics = section.TopicsIn().ToList();
+        return $"{topics.Count(t => Progress.StatusOf(t) == TopicStatus.Done)}/{topics.Count}";
+    }
+
+    private bool AllDone(SectionEntry section) => section.TopicsIn().All(t => Progress.StatusOf(t) == TopicStatus.Done);
+
+    private void OnProgressChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Progress.Changed -= OnProgressChanged;
 }

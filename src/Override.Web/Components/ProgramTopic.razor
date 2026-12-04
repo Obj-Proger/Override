@@ -1,14 +1,5 @@
 <a class="program-topic" href="@Topic.Path" aria-current="@(IsCurrent ? "page" : null)">
-    @if (Status == TopicStatus.Done)
-    {
-        <svg class="topic-done" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label="Пройдена"><path d="M5 12l5 5 9-10" /></svg>
-    }
-    else
-    {
-        <span class="topic-dot @(Status == TopicStatus.Started ? "is-started" : null)"
-              role="img"
-              aria-label="@(IsCurrent ? "Текущая тема" : Status == TopicStatus.Started ? "Изучается" : "Не начата")"></span>
-    }
+    <TopicMark Status="Status" Label="@(IsCurrent && Status != TopicStatus.Done ? "Текущая тема" : null)" />
     <span>@Topic.Title</span>
     @if (AboveLevel)
     {

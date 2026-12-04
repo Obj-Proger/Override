@@ -180,6 +180,9 @@ public sealed class ProgressStore
         Save();
     }
 
+    /// <summary>The furthest step opened and the last visit, or null if the topic was never opened.</summary>
+    public TopicVisit? VisitOf(string topicId) => _data.Topics.GetValueOrDefault(topicId);
+
     /// <summary>Marks a topic as known after a passed quick check.</summary>
     public void MarkKnown(string topicId)
     {

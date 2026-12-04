@@ -1,11 +1,14 @@
 @implements IDisposable
 @inject ProfileStore Profile
+@inject ProgressStore Progress
 
 <ul class="topic-rows">
     @foreach (var topic in Topics)
     {
+        var status = Progress.StatusOf(topic);
         <li>
             <a class="topic-row" href="@topic.Path">
+                <TopicMark Status="status" />
                 <span class="topic-row-title">
                     @topic.Title
                     @if (!Profile.Shows(topic.Level, topic.Path))
@@ -13,7 +16,7 @@
                         <span class="level-tag" title="Тема для уровня выше выбранного">@Labels.Of(topic.Level)</span>
                     }
                 </span>
-                <span class="meta">@Labels.Of(topic.Level) · @Labels.Minutes(topic.Minutes)</span>
+                <span class="meta topic-row-meta">@Detail(topic, status)</span>
             </a>
         </li>
     }
@@ -23,9 +26,34 @@
     [Parameter, EditorRequired]
     public IEnumerable<TopicEntry> Topics { get; set; } = [];
 
-    protected override void OnInitialized() => Profile.Changed += OnProfileChanged;
+    protected override void OnInitialized()
+    {
+        Profile.Changed += OnChanged;
+        Progress.Changed += OnChanged;
+    }
 
-    private void OnProfileChanged() => InvokeAsync(StateHasChanged);
+    /// <summary>What matters for the topic now: how it was proven, how far it was read, or what it takes.</summary>
+    private string Detail(TopicEntry topic, TopicStatus status)
+    {
+        if (status == TopicStatus.Done)
+        {
+            if (Progress.BestTest(topic.Id) is { } test && test.Share >= ProgressStore.TestPassShare)
+                return $"тест {Labels.Percent(test.Share)}";
 
-    public void Dispose() => Profile.Changed -= OnProfileChanged;
+            return Progress.PassedQuickCheck(topic.Id) ? "быстрая проверка" : "пройдена";
+        }
+
+        if (status == TopicStatus.Started && Progress.VisitOf(topic.Id) is { } visit)
+            return $"шаг {Math.Min(visit.FurthestStep, topic.Steps - 1) + 1} из {topic.Steps}";
+
+        return $"{Labels.Of(topic.Level)} · {Labels.Minutes(topic.Minutes)}";
+    }
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Profile.Changed -= OnChanged;
+        Progress.Changed -= OnChanged;
+    }
 }

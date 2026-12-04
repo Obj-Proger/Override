@@ -1,0 +1,20 @@
+@* The status mark of a topic in a list: a tick when done, a half-filled circle while studied, an empty one before. *@
+@if (Status == TopicStatus.Done)
+{
+    <svg class="topic-done" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" role="img" aria-label="Пройдена"><path d="M5 12l5 5 9-10" /></svg>
+}
+else
+{
+    <span class="topic-dot @(Status == TopicStatus.Started ? "is-started" : null)"
+          role="img"
+          aria-label="@(Label ?? (Status == TopicStatus.Started ? "Изучается" : "Не начата"))"></span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public TopicStatus Status { get; set; }
+
+    /// <summary>Replaces the spoken label of an unfinished topic, e.g. "Текущая тема".</summary>
+    [Parameter]
+    public string? Label { get; set; }
+}

@@ -1,0 +1,42 @@
+@* How many topics of a list are done, as a bar and "N из M". *@
+@implements IDisposable
+@inject ProgressStore Progress
+
+<div class="progress-summary">
+    <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="@_total" aria-valuenow="@_done" aria-label="Пройдено тем">
+        <span style="width: @(_total == 0 ? 0 : _done * 100 / _total)%"></span>
+    </div>
+    <span class="progress-text">Пройдено @_done из @_total @OfTopics(_total)@(_started > 0 ? $" · изучается {_started}" : "")</span>
+</div>
+
+@code {
+    private int _done;
+    private int _started;
+    private int _total;
+
+    [Parameter, EditorRequired]
+    public IEnumerable<TopicEntry> Topics { get; set; } = [];
+
+    protected override void OnInitialized() => Progress.Changed += OnProgressChanged;
+
+    protected override void OnParametersSet() => Count();
+
+    private void Count()
+    {
+        var statuses = Topics.Select(Progress.StatusOf).ToList();
+        _total = statuses.Count;
+        _done = statuses.Count(s => s == TopicStatus.Done);
+        _started = statuses.Count(s => s == TopicStatus.Started);
+    }
+
+    /// <summary>After "из" the noun is genitive: "из 21 темы", but "из 32 тем".</summary>
+    private static string OfTopics(int count) => count % 10 == 1 && count % 100 != 11 ? "темы" : "тем";
+
+    private void OnProgressChanged()
+    {
+        Count();
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Progress.Changed -= OnProgressChanged;
+}

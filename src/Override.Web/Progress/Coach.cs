@@ -37,6 +37,24 @@ public sealed class Coach(ProgressStore progress)
     }
 
     /// <summary>
+    /// Where to go on: the unfinished topic opened last, at its furthest step; otherwise the first topic not
+    /// done yet. Null when every topic is done.
+    /// </summary>
+    public (TopicEntry Topic, int Step)? ContinueWith(SiteIndex index)
+    {
+        var topics = index.AllTopics().ToList();
+        var started = topics
+            .Where(t => progress.StatusOf(t) == TopicStatus.Started && progress.VisitOf(t.Id) is not null)
+            .MaxBy(t => progress.VisitOf(t.Id)!.LastVisit);
+
+        if (started is not null)
+            return (started, Math.Min(progress.VisitOf(started.Id)!.FurthestStep, started.Steps - 1));
+
+        var next = topics.FirstOrDefault(t => progress.StatusOf(t) != TopicStatus.Done);
+        return next is null ? null : (next, 0);
+    }
+
+    /// <summary>
     /// Topics with answers that are weak now: gaps in the last answers, overdue reviews or low strength.
     /// If a required topic is weak too, it is suggested first, since the trouble often starts there.
     /// </summary>

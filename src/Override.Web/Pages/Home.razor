@@ -1,5 +1,8 @@
 @page "/"
+@implements IDisposable
 @inject ContentClient Content
+@inject ProgressStore Progress
+@inject Coach Coach
 
 <PageTitle>Override</PageTitle>
 
@@ -14,6 +17,17 @@
     }
     else
     {
+        @if (_continue is var (topic, step))
+        {
+            var started = Progress.StatusOf(topic) == TopicStatus.Started;
+            <a class="continue-card" href="@StepHref(topic, step)">
+                <span class="meta">@(started ? "Продолжить" : "Следующая тема")</span>
+                <span class="continue-title">@topic.Title</span>
+                <span class="meta">@SectionOf(topic)@(step > 0 ? $" · шаг {step + 1} из {topic.Steps}" : "")</span>
+                <span class="button-check continue-action">@(started ? "Продолжить" : "Начать")</span>
+            </a>
+        }
+
         <TodayPanel Index="_index" />
 
         foreach (var stack in _index.Sections)
@@ -25,7 +39,7 @@
                     {
                         <a class="catalog-card" href="@technology.Path">
                             <span class="catalog-card-title">@technology.Title</span>
-                            <span class="catalog-card-meta">@Labels.Topics(technology.TopicsIn().Count())</span>
+                            <ProgressSummary Topics="technology.TopicsIn()" />
                         </a>
                     }
                 </div>
@@ -37,5 +51,37 @@
 @code {
     private SiteIndex? _index;
 
-    protected override async Task OnInitializedAsync() => _index = await Content.GetIndexAsync();
+    private (TopicEntry Topic, int Step)? _continue;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Progress.Changed += OnProgressChanged;
+        _index = await Content.GetIndexAsync();
+        _continue = Coach.ContinueWith(_index);
+    }
+
+    private static string StepHref(TopicEntry topic, int step) => step == 0 ? topic.Path : $"{topic.Path}?step={step + 1}";
+
+    /// <summary>The section the topic is in, numbered as in the program: "3. Система типов".</summary>
+    private string SectionOf(TopicEntry topic)
+    {
+        var trail = _index!.Trail(topic.Path);
+        if (trail.Count < 2)
+            return trail.Count == 1 ? trail[0].Title : "";
+
+        var section = trail[^1];
+        var number = trail[^2].Sections.ToList().IndexOf(section) + 1;
+        return number > 0 ? $"{number}. {section.Title}" : section.Title;
+    }
+
+    private void OnProgressChanged()
+    {
+        if (_index is null)
+            return;
+
+        _continue = Coach.ContinueWith(_index);
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Progress.Changed -= OnProgressChanged;
 }
