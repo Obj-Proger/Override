@@ -10,10 +10,14 @@
 
     <section class="catalog-group">
         <h2>Отсюда на другое устройство</h2>
-        <button type="button" class="button-check" @onclick="CreateAsync" disabled="@_creating">Создать ссылку</button>
+        <button type="button" class="button-check" @onclick="Create">Создать ссылку</button>
 
         @if (_link is not null)
         {
+            <div class="transfer-qr">
+                <QrCode @ref="_qr" Text="@_link" Label="QR-код ссылки с прогрессом" />
+                <p class="meta">@(_qrFits ? "Наведите камеру телефона на код: откроется сайт и предложит перенести прогресс." : "Прогресса слишком много для QR-кода: перенесите его ссылкой.")</p>
+            </div>
             <textarea class="transfer-link" readonly rows="4" aria-label="Ссылка с прогрессом">@_link</textarea>
             <div class="skills-actions">
                 <button type="button" class="button" @onclick="CopyAsync">Скопировать</button>
@@ -50,17 +54,25 @@
     private string? _message;
     private string? _pasted;
     private string? _importing;
-    private bool _creating;
     private bool _canShare;
+    private QrCode? _qr;
+    private bool _qrFits = true;
 
     protected override void OnInitialized() => _canShare = Mover.CanShare();
 
-    private async Task CreateAsync()
+    private void Create()
     {
-        _creating = true;
         _message = null;
-        _link = await Mover.CreateLinkAsync();
-        _creating = false;
+        _link = Mover.CreateLink();
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (_qr is not null && _qr.Fits != _qrFits)
+        {
+            _qrFits = _qr.Fits;
+            StateHasChanged();
+        }
     }
 
     private async Task CopyAsync()

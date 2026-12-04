@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using Override.Web.Content;
 
 namespace Override.Web.Progress;
 
@@ -11,31 +12,36 @@ public sealed record TransferSummary(int Answers, int Topics, int Tests, DateTim
 /// Moves progress between devices without a server: everything is packed into a link, the person opens it on the
 /// other device and the site offers to import it. The data travels after #, so no server ever receives it.
 /// </summary>
-public sealed class ProgressTransfer(ProgressStore progress, ProfileStore profile, IJSRuntime js, NavigationManager navigation)
+public sealed class ProgressTransfer(
+    ProgressStore progress, ProfileStore profile, ContentClient content, IJSRuntime js, NavigationManager navigation)
 {
     public const int CurrentVersion = 1;
 
-    private const string Marker = "#import=";
+    /// <summary>The short binary form, made by <see cref="CompactTransfer"/>.</summary>
+    private const string Marker = "#p=";
 
-    public async Task<string> CreateLinkAsync()
-    {
-        var data = new TransferData(CurrentVersion, progress.Data, profile.Profile);
-        var json = JsonSerializer.Serialize(data, ProgressJsonContext.Default.TransferData);
-        var code = await js.InvokeAsync<string>("overrideTransfer.pack", json);
-        return navigation.BaseUri + Marker + code;
-    }
+    /// <summary>The first form, compressed JSON: links made before the short form still open.</summary>
+    private const string JsonMarker = "#import=";
 
-    /// <summary>The code of a link opened on this device, once: it is removed from the address.</summary>
+    public string CreateLink() => navigation.BaseUri + Marker + CompactTransfer.Pack(progress.Data, profile.Profile);
+
+    /// <summary>The part after # of a link opened on this device, once: it is removed from the address.</summary>
     public string? TakeFromAddress() => ((IJSInProcessRuntime)js).Invoke<string?>("overrideTransfer.takeFromAddress");
 
-    /// <summary>Reads a whole link or just its code; null if it is damaged or not a transfer link.</summary>
+    /// <summary>Reads a whole link or just its code, of either form; null if it is damaged or not a transfer link.</summary>
     public async Task<TransferData?> ReadAsync(string linkOrCode)
     {
         var text = linkOrCode.Trim();
-        var at = text.IndexOf(Marker, StringComparison.Ordinal);
-        var code = at >= 0 ? text[(at + Marker.Length)..] : text;
+        if (CodeAfter(text, Marker) is { } compact)
+            return compact.Length == 0 ? null : CompactTransfer.Unpack(compact, await content.GetIndexAsync());
+
+        var code = CodeAfter(text, JsonMarker) ?? text;
         if (code.Length == 0)
             return null;
+
+        // A bare code without a marker can be of either form; the short one starts with its own version byte.
+        if (CodeAfter(text, JsonMarker) is null && CompactTransfer.Unpack(code, await content.GetIndexAsync()) is { } bare)
+            return bare;
 
         try
         {
@@ -47,6 +53,16 @@ public sealed class ProgressTransfer(ProgressStore progress, ProfileStore profil
         {
             return null;
         }
+    }
+
+    /// <summary>The text after the marker, also when the marker comes without "#" (as takeFromAddress gives it).</summary>
+    private static string? CodeAfter(string text, string marker)
+    {
+        var at = text.IndexOf(marker, StringComparison.Ordinal);
+        if (at >= 0)
+            return text[(at + marker.Length)..];
+
+        return text.StartsWith(marker[1..], StringComparison.Ordinal) ? text[(marker.Length - 1)..] : null;
     }
 
     public static TransferSummary Summarize(TransferData data) => new(

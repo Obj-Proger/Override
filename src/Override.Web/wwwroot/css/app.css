@@ -1401,6 +1401,26 @@ textarea.answer-input {
     background: var(--accent);
 }
 
+.transfer-qr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: 16px;
+}
+
+.transfer-qr .meta {
+    flex: 1 1 200px;
+    margin: 0;
+}
+
+/* Large enough for a phone camera to read a dense code from the screen. */
+.qr-code {
+    display: block;
+    width: min(100%, 420px);
+    height: auto;
+}
+
 .transfer-link {
     width: 100%;
     margin: 12px 0 8px;

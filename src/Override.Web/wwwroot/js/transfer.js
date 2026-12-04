@@ -1,16 +1,7 @@
-// Carries progress between devices in a link. The data is compressed into the part of the address after #,
-// which browsers never send to a server: it goes only from one browser to another through the person.
+// Carries progress between devices in a link. The data is in the part of the address after #, which browsers
+// never send to a server: it goes only from one browser to another through the person.
 window.overrideTransfer = {
-    pack: async function (text) {
-        const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-        const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-        let binary = '';
-        for (let i = 0; i < bytes.length; i += 0x8000) {
-            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-        }
-        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    },
-
+    // Reads links of the first form, compressed JSON. New links use a binary form read in .NET.
     unpack: async function (code) {
         const padded = code.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - code.length % 4) % 4);
         const binary = atob(padded);
@@ -19,9 +10,10 @@ window.overrideTransfer = {
         return await new Response(stream).text();
     },
 
-    // The code from an opened link, removed from the address so that a reload does not offer it again.
+    // What follows # in an opened link ("p=..." or the older "import=..."), removed from the address so that a
+    // reload does not offer it again.
     takeFromAddress: function () {
-        const match = location.hash.match(/^#import=(.+)$/);
+        const match = location.hash.match(/^#((?:p|import)=.+)$/);
         if (!match) {
             return null;
         }

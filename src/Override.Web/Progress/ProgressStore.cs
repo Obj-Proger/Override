@@ -83,8 +83,8 @@ public sealed class ProgressStore
 
         foreach (var (key, attempts) in other.Questions)
         {
-            var joined = (_data.Questions.TryGetValue(key, out var mine) ? mine.Concat(attempts) : attempts)
-                .DistinctBy(attempt => (attempt.At, attempt.Outcome))
+            var mine = _data.Questions.GetValueOrDefault(key) ?? [];
+            var joined = mine.Concat(NotIn(mine, attempts, a => (MinuteOf(a.At), a.Outcome, a.First)))
                 .OrderBy(attempt => attempt.At)
                 .ToList();
             if (joined.Count > MaxAttemptsPerQuestion)
@@ -107,8 +107,8 @@ public sealed class ProgressStore
 
         foreach (var (id, results) in other.Tests)
         {
-            _data.Tests[id] = (_data.Tests.TryGetValue(id, out var mine) ? mine.Concat(results) : results)
-                .DistinctBy(result => result.At)
+            var mine = _data.Tests.GetValueOrDefault(id) ?? [];
+            _data.Tests[id] = mine.Concat(NotIn(mine, results, r => (MinuteOf(r.At), r.Correct, r.Total)))
                 .OrderBy(result => result.At)
                 .ToList();
         }
@@ -118,6 +118,25 @@ public sealed class ProgressStore
 
         Save();
     }
+
+    /// <summary>
+    /// The items of theirs that mine does not have. Each of mine matches at most one of theirs, so two real answers
+    /// in the same minute stay two. A short transfer link keeps times to the minute, hence the minute in the key.
+    /// </summary>
+    private static IEnumerable<T> NotIn<T, TKey>(IEnumerable<T> mine, IEnumerable<T> theirs, Func<T, TKey> key)
+        where TKey : notnull
+    {
+        var unmatched = mine.GroupBy(key).ToDictionary(g => g.Key, g => g.Count());
+        foreach (var item in theirs)
+        {
+            if (unmatched.TryGetValue(key(item), out var left) && left > 0)
+                unmatched[key(item)] = left - 1;
+            else
+                yield return item;
+        }
+    }
+
+    private static long MinuteOf(DateTimeOffset at) => at.ToUnixTimeSeconds() / 60;
 
     public IReadOnlyList<Attempt> AttemptsOf(string topicId, string questionId) =>
         _data.Questions.TryGetValue(Key(topicId, questionId), out var attempts) ? attempts : [];

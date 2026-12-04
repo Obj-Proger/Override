@@ -1,0 +1,69 @@
+@*
+    A QR code of a text, drawn as one SVG path. It stays black on white in the dark theme too: many scanners do
+    not read light modules on a dark ground. A text too long for a QR code renders nothing and reports it through Fits.
+*@
+@using System.Text
+@using QRCoder
+
+@if (_path is not null)
+{
+    <svg class="qr-code" viewBox="0 0 @_size @_size" role="img" aria-label="@Label" shape-rendering="crispEdges">
+        <rect width="@_size" height="@_size" fill="#ffffff" />
+        <path d="@_path" fill="#000000" />
+    </svg>
+}
+
+@code {
+    private string? _path;
+    private int _size;
+    private string? _encoded;
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    [Parameter]
+    public string Label { get; set; } = "QR-код";
+
+    /// <summary>False when the text does not fit into the largest QR code.</summary>
+    public bool Fits => _path is not null;
+
+    protected override void OnParametersSet()
+    {
+        if (Text == _encoded)
+            return;
+
+        _encoded = Text;
+        try
+        {
+            // Level L holds the most data; a code shown on a screen does not need more error correction.
+            using var generator = new QRCodeGenerator();
+            using var data = generator.CreateQrCode(Text, QRCodeGenerator.ECCLevel.L);
+            // The matrix already has the empty border that scanners need.
+            var modules = data.ModuleMatrix;
+            var count = modules.Count;
+            var path = new StringBuilder();
+            for (var y = 0; y < count; y++)
+            {
+                for (var x = 0; x < count; x++)
+                {
+                    if (!modules[y][x])
+                        continue;
+
+                    var run = 1;
+                    while (x + run < count && modules[y][x + run])
+                        run++;
+
+                    path.Append($"M{x} {y}h{run}v1h-{run}z");
+                    x += run - 1;
+                }
+            }
+
+            _size = count;
+            _path = path.ToString();
+        }
+        catch (QRCoder.Exceptions.DataTooLongException)
+        {
+            _path = null;
+        }
+    }
+}
