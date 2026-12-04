@@ -59,7 +59,11 @@
     [Parameter, EditorRequired]
     public EventCallback OnClose { get; set; }
 
-    protected override async Task OnInitializedAsync() => _index = await Content.GetSearchAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        _index = await Content.GetSearchAsync();
+        Search(); // the query may have been typed while the index was loading
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

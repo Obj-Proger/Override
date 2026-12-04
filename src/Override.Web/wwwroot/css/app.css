@@ -145,8 +145,9 @@ h3 {
     outline-offset: 2px;
 }
 
-/* The page gets the focus after a link, so the keyboard continues there; it needs no ring for that. */
-.page:focus {
+/* The page or its heading gets the focus after navigation, so the keyboard continues there; it needs no ring for that. */
+.page:focus,
+h1[tabindex="-1"]:focus {
     outline: none;
 }
 

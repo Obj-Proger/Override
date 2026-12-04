@@ -101,7 +101,7 @@ public sealed class CSharpRunner(IEnumerable<MetadataReference> references)
         catch (Exception exception)
         {
             var inner = exception is TargetInvocationException { InnerException: { } wrapped } ? wrapped : exception;
-            var check = (string?)tests.GetField("Current")!.GetValue(null);
+            var check = ((string?)tests.GetField("Current")!.GetValue(null))?.TrimEnd(';', ' ');
             return inner.GetType().Name switch
             {
                 Harness.AssertException => Result(RunStatus.Failed, $"Проверка {check}: {inner.Message}."),
