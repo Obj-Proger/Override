@@ -5,6 +5,8 @@
 @inject CodeRunService Runner
 @inject SqlRunService Sql
 @inject ProgressStore Progress
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <CodeEditor @ref="_editor" InitialText="@Starter" Language="@Language" />
 
@@ -60,6 +62,10 @@ else if (_first && _result is null && !_running)
 @if (_error is not null)
 {
     <p class="gaps-note" role="alert">@_error</p>
+    @if (_offerReload)
+    {
+        <button type="button" class="button" @onclick="() => Navigation.Refresh(forceReload: true)">Перезагрузить страницу</button>
+    }
 }
 
 @if (_showSolution)
@@ -85,6 +91,7 @@ else if (_first && _result is null && !_running)
     private CodeRunResult? _result;
     private SqlTable? _table;
     private string? _error;
+    private bool _offerReload;
 
     [Parameter, EditorRequired]
     public string TopicId { get; set; } = "";
@@ -152,6 +159,7 @@ else if (_first && _result is null && !_running)
 
         _running = true;
         _error = null;
+        _offerReload = false;
 
         try
         {
@@ -175,6 +183,16 @@ else if (_first && _result is null && !_running)
                 var first = Progress.Record(TopicId, Quiz.Id, outcome);
                 await OnAnswered.InvokeAsync(new AnswerResult(outcome, first));
             }
+        }
+        catch (CompilerLoadException)
+        {
+            // A page opened before an update asks for files of the old build, which are no longer on the server.
+            var outdated = await JS.InvokeAsync<bool>("overrideVersion.isOutdated");
+            var reason = outdated
+                ? "Сайт обновился, пока эта страница была открыта, и компилятор старой версии уже недоступен."
+                : "Не удалось загрузить компилятор C#: связь прервалась. Проверьте интернет.";
+            _error = $"{reason} Перезагрузите страницу: прогресс сохранится, а код в редакторе — нет, скопируйте его, если он нужен.";
+            _offerReload = true;
         }
         catch (Exception exception)
         {

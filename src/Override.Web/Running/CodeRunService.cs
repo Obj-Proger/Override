@@ -15,6 +15,9 @@ public enum CodeRunStatus
 /// <summary>The result of a code run: its status, messages for the reader and the printed output.</summary>
 public sealed record CodeRunResult(CodeRunStatus Status, IReadOnlyList<string> Messages, string Output);
 
+/// <summary>The compiler could not be downloaded: the network failed, or the site was updated meanwhile.</summary>
+public sealed class CompilerLoadException(Exception inner) : Exception("The C# compiler could not be downloaded.", inner);
+
 /// <summary>
 /// Runs C# tasks in the browser. The compiler is loaded on the first run: until then the site does not
 /// download it. Types of the compiler are used only inside <see cref="RunnerBridge"/>, after loading.
@@ -47,11 +50,11 @@ public sealed class CodeRunService(LazyAssemblyLoader loader)
             await loader.LoadAssembliesAsync(_assemblies);
             return RunnerBridge.Create();
         }
-        catch
+        catch (Exception exception)
         {
             // A failed download can be retried with the next run.
             _runner = null;
-            throw;
+            throw new CompilerLoadException(exception);
         }
     }
 }
