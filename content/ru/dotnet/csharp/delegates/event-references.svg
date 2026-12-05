@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Ссылки при подписке на событие</title>
+  <desc id="d">Слева долгоживущий издатель — статический сервис с событием. В событии лежит список обработчиков из трёх делегатов. Каждый делегат через свойство Target ссылается на объект-подписчика справа: окно 1, окно 2 и окно 3. Окна 1 и 2 уже закрыты и программе не нужны, но стрелки от издателя к ним остаются, поэтому сборщик мусора не может их удалить. Ссылки идут от издателя к подписчикам, а не наоборот; отписка через -= убирает стрелку.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .err{fill:var(--fig-err-soft,#FDE7E7);stroke:var(--fig-err,#C62828);stroke-width:2}
+    .okc{fill:var(--fig-ok-soft,#E3F4EA);stroke:var(--fig-ok,#1E8E4E);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+    .bad{fill:var(--fig-err,#C62828);font:500 13px Inter,system-ui,sans-serif}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">Издатель (живёт всю программу)</text>
+  <rect x="20" y="38" width="300" height="250" rx="12" class="panel"/>
+  <text x="36" y="66" class="code">static Service</text>
+  <text x="36" y="92" class="m">event Action? Updated — список:</text>
+  <rect x="36" y="106" width="268" height="40" rx="8" class="hl"/>
+  <text x="50" y="131" class="code">делегат → window1</text>
+  <rect x="36" y="156" width="268" height="40" rx="8" class="hl"/>
+  <text x="50" y="181" class="code">делегат → window2</text>
+  <rect x="36" y="206" width="268" height="40" rx="8" class="hl"/>
+  <text x="50" y="231" class="code">делегат → window3</text>
+
+  <text x="440" y="26" class="h">Подписчики</text>
+  <rect x="440" y="106" width="260" height="40" rx="8" class="err"/>
+  <text x="454" y="131" class="code">window1 (закрыто)</text>
+  <rect x="440" y="156" width="260" height="40" rx="8" class="err"/>
+  <text x="454" y="181" class="code">window2 (закрыто)</text>
+  <rect x="440" y="206" width="260" height="40" rx="8" class="okc"/>
+  <text x="454" y="231" class="code">window3 (открыто)</text>
+
+  <path d="M304 126L432 126" class="arrow" marker-end="url(#ah)"/>
+  <path d="M304 176L432 176" class="arrow" marker-end="url(#ah)"/>
+  <path d="M304 226L432 226" class="arrow" marker-end="url(#ah)"/>
+  <text x="320" y="116" class="m">Target</text>
+
+  <text x="440" y="270" class="bad">закрытые окна остаются в памяти</text>
+</svg>
