@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" role="img" aria-labelledby="t d">
+  <title id="t">Конвейер LINQ</title>
+  <desc id="d">Цепочка из четырёх звеньев слева направо: массив 1, 2, 3, затем Where с условием n не равно 2, затем Select n умножить на 10, затем foreach. Запросы идут справа налево: foreach просит у Select следующий элемент, Select просит у Where, Where берёт из массива. Элементы идут слева направо по одному. Элемент 1 проходит Where и Select и попадает в foreach как 10. Элемент 2 отбрасывается в Where, и Where сразу берёт следующий. Элемент 3 проходит всю цепочку и становится 30. Порядок печати: W1 S1 [10] W2 W3 S3 [30].</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .okc{fill:var(--fig-ok-soft,#E3F4EA);stroke:var(--fig-ok,#1E8E4E);stroke-width:1.5}
+    .errc{fill:var(--fig-err-soft,#FDE7E7);stroke:var(--fig-err,#C62828);stroke-width:1.5}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .pull{fill:none;stroke:var(--fig-muted,#5C5C66);stroke-width:1.5;stroke-dasharray:5 4}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+    .mdot{fill:var(--fig-muted,#5C5C66)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+    <marker id="pm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="mdot"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="40" width="140" height="56" rx="10" class="cell"/>
+  <text x="34" y="74" class="code">{ 1, 2, 3 }</text>
+  <rect x="200" y="40" width="140" height="56" rx="10" class="hl"/>
+  <text x="214" y="64" class="code">Where</text>
+  <text x="214" y="84" class="m">n != 2</text>
+  <rect x="380" y="40" width="140" height="56" rx="10" class="hl"/>
+  <text x="394" y="64" class="code">Select</text>
+  <text x="394" y="84" class="m">n * 10</text>
+  <rect x="560" y="40" width="140" height="56" rx="10" class="cell"/>
+  <text x="574" y="74" class="code">foreach</text>
+
+  <path d="M630 36C630 14 450 14 450 34" class="pull" marker-end="url(#pm)"/>
+  <path d="M450 36C450 14 270 14 270 34" class="pull" marker-end="url(#pm)"/>
+  <path d="M270 36C270 14 90 14 90 34" class="pull" marker-end="url(#pm)"/>
+  <text x="20" y="114" class="m">пунктир — запрос «дай следующий элемент», он идёт справа налево</text>
+
+  <path d="M160 68L196 68" class="arrow" marker-end="url(#ah)"/>
+  <path d="M340 68L376 68" class="arrow" marker-end="url(#ah)"/>
+  <path d="M520 68L556 68" class="arrow" marker-end="url(#ah)"/>
+
+  <rect x="20" y="120" width="680" height="200" rx="12" class="panel"/>
+  <text x="36" y="148" class="h">Элементы проходят цепочку по одному</text>
+
+  <text x="36" y="186" class="code">1</text>
+  <rect x="200" y="168" width="140" height="28" rx="6" class="okc"/>
+  <text x="214" y="187" class="code">W1 ✓</text>
+  <rect x="380" y="168" width="140" height="28" rx="6" class="okc"/>
+  <text x="394" y="187" class="code">S1 → 10</text>
+  <rect x="560" y="168" width="124" height="28" rx="6" class="okc"/>
+  <text x="574" y="187" class="code">[10]</text>
+
+  <text x="36" y="234" class="code">2</text>
+  <rect x="200" y="216" width="140" height="28" rx="6" class="errc"/>
+  <text x="214" y="235" class="code">W2 ✗</text>
+  <text x="394" y="235" class="m">не вызывается</text>
+
+  <text x="36" y="282" class="code">3</text>
+  <rect x="200" y="264" width="140" height="28" rx="6" class="okc"/>
+  <text x="214" y="283" class="code">W3 ✓</text>
+  <rect x="380" y="264" width="140" height="28" rx="6" class="okc"/>
+  <text x="394" y="283" class="code">S3 → 30</text>
+  <rect x="560" y="264" width="124" height="28" rx="6" class="okc"/>
+  <text x="574" y="283" class="code">[30]</text>
+</svg>
