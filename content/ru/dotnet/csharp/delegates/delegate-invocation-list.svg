@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Список вызовов делегата</title>
+  <desc id="d">Слева старый объект делегата со списком из одного метода ToConsole. Оператор log += ToFile не меняет его, а создаёт новый объект со списком ToConsole, ToFile, и переменная log теперь указывает на новый объект. Вызов log("старт") проходит по списку слева направо: сначала ToConsole("старт"), потом ToFile("старт"). Если метод возвращает значение, результатом вызова становится значение последнего метода.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .old{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5;stroke-dasharray:5 4}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .ok{fill:var(--fig-ok,#1E8E4E);font:500 13px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .call{fill:none;stroke:var(--fig-ok,#1E8E4E);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+    .okhead{fill:var(--fig-ok,#1E8E4E)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+    <marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="okhead"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">До: log = ToConsole</text>
+  <rect x="20" y="38" width="220" height="110" rx="12" class="panel"/>
+  <text x="36" y="66" class="m">старый объект</text>
+  <rect x="36" y="80" width="188" height="40" rx="8" class="old"/>
+  <text x="50" y="105" class="code">ToConsole</text>
+
+  <path d="M244 92L330 92" class="arrow" marker-end="url(#ah)"/>
+  <text x="250" y="80" class="code">+= ToFile</text>
+
+  <text x="340" y="26" class="h">После: новый объект в log</text>
+  <rect x="340" y="38" width="360" height="110" rx="12" class="panel"/>
+  <text x="356" y="66" class="m">список вызовов — по порядку</text>
+  <rect x="356" y="80" width="150" height="40" rx="8" class="hl"/>
+  <text x="372" y="105" class="code">ToConsole</text>
+  <rect x="534" y="80" width="150" height="40" rx="8" class="hl"/>
+  <text x="550" y="105" class="code">ToFile</text>
+
+  <text x="20" y="196" class="h">Вызов log("старт")</text>
+  <rect x="20" y="208" width="680" height="80" rx="12" class="panel"/>
+  <text x="36" y="238" class="ok">1. ToConsole("старт")</text>
+  <path d="M232 233L300 233" class="call" marker-end="url(#ok)"/>
+  <text x="312" y="238" class="ok">2. ToFile("старт")</text>
+  <text x="36" y="270" class="m">результат вызова (если он есть) — от последнего метода; исключение прерывает цепочку</text>
+</svg>

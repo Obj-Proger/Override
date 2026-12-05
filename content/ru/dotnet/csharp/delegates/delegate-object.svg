@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Делегат хранит метод</title>
+  <desc id="d">Слева две переменные делегатов. Переменная op типа Func с двумя int и результатом int указывает на объект делегата, у которого Target равен null, а Method — статический метод Add. Переменная f типа Func of string указывает на объект делегата, у которого Target — строка name со значением "anna", а Method — метод экземпляра ToUpper. Вызов f() выполняет ToUpper у этой строки и возвращает "ANNA".</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .okc{fill:var(--fig-ok-soft,#E3F4EA);stroke:var(--fig-ok,#1E8E4E);stroke-width:1.5}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">Переменные</text>
+  <rect x="20" y="38" width="200" height="250" rx="12" class="panel"/>
+  <rect x="36" y="70" width="168" height="40" rx="8" class="cell"/>
+  <text x="50" y="95" class="code">op</text>
+  <text x="36" y="128" class="m">Func&lt;int, int, int&gt;</text>
+  <rect x="36" y="190" width="168" height="40" rx="8" class="cell"/>
+  <text x="50" y="215" class="code">f</text>
+  <text x="36" y="248" class="m">Func&lt;string&gt;</text>
+
+  <text x="270" y="26" class="h">Объекты делегатов</text>
+  <rect x="270" y="38" width="200" height="250" rx="12" class="panel"/>
+  <rect x="286" y="56" width="168" height="72" rx="8" class="hl"/>
+  <text x="300" y="82" class="code">Target: null</text>
+  <text x="300" y="110" class="code">Method: Add</text>
+  <rect x="286" y="176" width="168" height="72" rx="8" class="hl"/>
+  <text x="300" y="202" class="code">Target: ●</text>
+  <text x="300" y="230" class="code">Method: ToUpper</text>
+
+  <text x="520" y="26" class="h">Объект в куче</text>
+  <rect x="520" y="176" width="180" height="40" rx="8" class="cell"/>
+  <text x="534" y="201" class="code">name = "anna"</text>
+  <rect x="520" y="234" width="180" height="40" rx="8" class="okc"/>
+  <text x="534" y="259" class="code">f() → "ANNA"</text>
+  <text x="520" y="82" class="m">статический метод:</text>
+  <text x="520" y="102" class="m">объект не нужен</text>
+
+  <path d="M204 90L278 90" class="arrow" marker-end="url(#ah)"/>
+  <path d="M204 210L278 210" class="arrow" marker-end="url(#ah)"/>
+  <path d="M386 197C440 170 470 196 512 196" class="arrow" marker-end="url(#ah)"/>
+</svg>
