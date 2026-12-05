@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" role="img" aria-labelledby="t d">
+  <title id="t">Захват переменной цикла</title>
+  <desc id="d">Слева цикл for: три лямбды, созданные на итерациях 0, 1 и 2, ссылаются на одну и ту же переменную i. После цикла в ней 3, поэтому все лямбды печатают 3. Справа цикл с копией int copy = i в теле: на каждой итерации создаётся новая переменная copy со значениями 0, 1 и 2, и каждая лямбда ссылается на свою, поэтому печатаются 0, 1 и 2.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .err{fill:var(--fig-err-soft,#FDE7E7);stroke:var(--fig-err,#C62828);stroke-width:2}
+    .okc{fill:var(--fig-ok-soft,#E3F4EA);stroke:var(--fig-ok,#1E8E4E);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+    .bad{fill:var(--fig-err,#C62828);font:500 13px 'JetBrains Mono',Consolas,monospace}
+    .ok{fill:var(--fig-ok,#1E8E4E);font:500 13px 'JetBrains Mono',Consolas,monospace}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">for: одна i на весь цикл</text>
+  <rect x="20" y="38" width="330" height="280" rx="12" class="panel"/>
+  <rect x="36" y="56" width="130" height="36" rx="8" class="cell"/>
+  <text x="50" y="79" class="code">() =&gt; i  №0</text>
+  <rect x="36" y="112" width="130" height="36" rx="8" class="cell"/>
+  <text x="50" y="135" class="code">() =&gt; i  №1</text>
+  <rect x="36" y="168" width="130" height="36" rx="8" class="cell"/>
+  <text x="50" y="191" class="code">() =&gt; i  №2</text>
+  <rect x="236" y="112" width="98" height="36" rx="8" class="err"/>
+  <text x="250" y="135" class="code">i = 3</text>
+  <path d="M166 74C200 74 210 122 228 126" class="arrow" marker-end="url(#ah)"/>
+  <path d="M166 130L228 130" class="arrow" marker-end="url(#ah)"/>
+  <path d="M166 186C200 186 210 140 228 136" class="arrow" marker-end="url(#ah)"/>
+  <text x="36" y="250" class="m">после цикла все лямбды читают</text>
+  <text x="36" y="270" class="m">одну и ту же переменную</text>
+  <text x="36" y="298" class="bad">вывод: 3 3 3</text>
+
+  <text x="370" y="26" class="h">int copy = i в теле цикла</text>
+  <rect x="370" y="38" width="330" height="280" rx="12" class="panel"/>
+  <rect x="386" y="56" width="150" height="36" rx="8" class="cell"/>
+  <text x="400" y="79" class="code">() =&gt; copy №0</text>
+  <rect x="386" y="112" width="150" height="36" rx="8" class="cell"/>
+  <text x="400" y="135" class="code">() =&gt; copy №1</text>
+  <rect x="386" y="168" width="150" height="36" rx="8" class="cell"/>
+  <text x="400" y="191" class="code">() =&gt; copy №2</text>
+  <rect x="586" y="56" width="98" height="36" rx="8" class="okc"/>
+  <text x="598" y="79" class="code">copy = 0</text>
+  <rect x="586" y="112" width="98" height="36" rx="8" class="okc"/>
+  <text x="598" y="135" class="code">copy = 1</text>
+  <rect x="586" y="168" width="98" height="36" rx="8" class="okc"/>
+  <text x="598" y="191" class="code">copy = 2</text>
+  <path d="M536 74L578 74" class="arrow" marker-end="url(#ah)"/>
+  <path d="M536 130L578 130" class="arrow" marker-end="url(#ah)"/>
+  <path d="M536 186L578 186" class="arrow" marker-end="url(#ah)"/>
+  <text x="386" y="250" class="m">на каждой итерации новая переменная,</text>
+  <text x="386" y="270" class="m">у каждой лямбды своя</text>
+  <text x="386" y="298" class="ok">вывод: 0 1 2</text>
+</svg>
