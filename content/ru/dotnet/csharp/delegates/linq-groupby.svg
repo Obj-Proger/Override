@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 300" role="img" aria-labelledby="t d">
+  <title id="t">Как работает GroupBy</title>
+  <desc id="d">Слева пять заказов: Анна 300, Борис 150, Анна 420, Вера 90, Борис 60. GroupBy по клиенту раскладывает их на три группы в порядке первого появления ключа: группа с ключом Анна содержит 300 и 420, группа Борис — 150 и 60, группа Вера — 90. Справа Select сводит каждую группу к одной строке: Анна — 2 заказа на 720, Борис — 2 на 210, Вера — 1 на 90.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .okc{fill:var(--fig-ok-soft,#E3F4EA);stroke:var(--fig-ok,#1E8E4E);stroke-width:1.5}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 13px 'JetBrains Mono',Consolas,monospace}
+    .key{fill:var(--fig-accent,#5B3FD9);font:600 13px 'JetBrains Mono',Consolas,monospace}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">orders</text>
+  <rect x="20" y="38" width="170" height="250" rx="12" class="panel"/>
+  <rect x="32" y="52" width="146" height="34" rx="6" class="cell"/>
+  <text x="44" y="74" class="code">Анна   300</text>
+  <rect x="32" y="98" width="146" height="34" rx="6" class="cell"/>
+  <text x="44" y="120" class="code">Борис  150</text>
+  <rect x="32" y="144" width="146" height="34" rx="6" class="cell"/>
+  <text x="44" y="166" class="code">Анна   420</text>
+  <rect x="32" y="190" width="146" height="34" rx="6" class="cell"/>
+  <text x="44" y="212" class="code">Вера    90</text>
+  <rect x="32" y="236" width="146" height="34" rx="6" class="cell"/>
+  <text x="44" y="258" class="code">Борис   60</text>
+
+  <path d="M196 160L236 160" class="arrow" marker-end="url(#ah)"/>
+
+  <text x="250" y="26" class="h">GroupBy(o =&gt; o.Customer)</text>
+  <rect x="250" y="38" width="210" height="250" rx="12" class="panel"/>
+  <rect x="262" y="52" width="186" height="70" rx="8" class="hl"/>
+  <text x="274" y="74" class="key">Key = "Анна"</text>
+  <text x="274" y="104" class="code">300, 420</text>
+  <rect x="262" y="132" width="186" height="70" rx="8" class="hl"/>
+  <text x="274" y="154" class="key">Key = "Борис"</text>
+  <text x="274" y="184" class="code">150, 60</text>
+  <rect x="262" y="212" width="186" height="64" rx="8" class="hl"/>
+  <text x="274" y="234" class="key">Key = "Вера"</text>
+  <text x="274" y="262" class="code">90</text>
+
+  <path d="M466 160L506 160" class="arrow" marker-end="url(#ah)"/>
+
+  <text x="520" y="26" class="h">Select(g =&gt; …)</text>
+  <rect x="520" y="38" width="180" height="250" rx="12" class="panel"/>
+  <rect x="532" y="70" width="156" height="34" rx="6" class="okc"/>
+  <text x="544" y="92" class="code">Анна: 2, 720</text>
+  <rect x="532" y="150" width="156" height="34" rx="6" class="okc"/>
+  <text x="544" y="172" class="code">Борис: 2, 210</text>
+  <rect x="532" y="226" width="156" height="34" rx="6" class="okc"/>
+  <text x="544" y="248" class="code">Вера: 1, 90</text>
+</svg>
