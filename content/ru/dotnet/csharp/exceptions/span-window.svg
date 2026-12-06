@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 310" role="img" aria-labelledby="t d">
+  <title id="t">Span — окно в массив</title>
+  <desc id="d">Сверху массив numbers из пяти элементов 10, 99, 30, 40, 50 в куче. Span middle = numbers.AsSpan(1, 3) хранит только начало — ссылку на элемент с индексом 1 — и длину 3, и смотрит на элементы 99, 30, 40 исходного массива; запись middle[0] = 99 изменила numbers[1]. Снизу диапазон массива numbers[1..4] — это новый массив-копия 20, 30, 40, и его изменения исходный массив не трогают.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .hl{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .num{fill:var(--fig-text,#26262C);font:500 15px 'JetBrains Mono',Consolas,monospace;text-anchor:middle}
+    .idx{fill:var(--fig-muted,#5C5C66);font:12px 'JetBrains Mono',Consolas,monospace;text-anchor:middle}
+    .win{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2.5;stroke-dasharray:6 4}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="20" class="h">Массив numbers в куче</text>
+  <rect x="20" y="36" width="380" height="90" rx="12" class="panel"/>
+  <rect x="40" y="56" width="64" height="40" rx="6" class="cell"/><text x="72" y="82" class="num">10</text>
+  <rect x="110" y="56" width="64" height="40" rx="6" class="hl"/><text x="142" y="82" class="num">99</text>
+  <rect x="180" y="56" width="64" height="40" rx="6" class="hl"/><text x="212" y="82" class="num">30</text>
+  <rect x="250" y="56" width="64" height="40" rx="6" class="hl"/><text x="282" y="82" class="num">40</text>
+  <rect x="320" y="56" width="64" height="40" rx="6" class="cell"/><text x="352" y="82" class="num">50</text>
+  <text x="72" y="114" class="idx">0</text><text x="142" y="114" class="idx">1</text><text x="212" y="114" class="idx">2</text><text x="282" y="114" class="idx">3</text><text x="352" y="114" class="idx">4</text>
+  <rect x="104" y="50" width="216" height="52" rx="10" class="win"/>
+
+  <rect x="440" y="36" width="260" height="90" rx="12" class="panel"/>
+  <text x="456" y="60" class="code">Span&lt;int&gt; middle</text>
+  <rect x="456" y="72" width="108" height="36" rx="6" class="cell"/><text x="468" y="95" class="code">начало ●</text>
+  <rect x="572" y="72" width="112" height="36" rx="6" class="cell"/><text x="584" y="95" class="code">длина 3</text>
+  <path d="M456 86 C 420 26, 200 26, 150 47" class="arrow" marker-end="url(#ah)"/>
+  <text x="440" y="148" class="m">middle[0] = 99 меняет numbers[1]:</text>
+  <text x="440" y="166" class="m">копии нет</text>
+
+  <text x="20" y="190" class="h">numbers[1..4] — новый массив</text>
+  <rect x="20" y="200" width="260" height="70" rx="12" class="panel"/>
+  <rect x="40" y="215" width="64" height="40" rx="6" class="cell"/><text x="72" y="241" class="num">20</text>
+  <rect x="110" y="215" width="64" height="40" rx="6" class="cell"/><text x="142" y="241" class="num">30</text>
+  <rect x="180" y="215" width="64" height="40" rx="6" class="cell"/><text x="212" y="241" class="num">40</text>
+  <text x="300" y="232" class="m">копия, сделанная до записи 99:</text>
+  <text x="300" y="252" class="m">её изменения массив не трогают</text>
+</svg>
