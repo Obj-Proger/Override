@@ -255,8 +255,30 @@ function createKeyBar(view, language) {
     };
 }
 
+/**
+ * Keeps what is typed in local storage under draftKey, half a second after the last change, so that code survives
+ * leaving the page or reloading it. The value is the tag, a line break and the text. Text equal to baseline,
+ * the starter code, is not a draft and is removed.
+ */
+function draftSaver(draftKey, baseline, tag) {
+    let timer = null;
+    return EditorView.updateListener.of((update) => {
+        if (!draftKey || !update.docChanged) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            const text = update.state.doc.toString();
+            try {
+                if (text === baseline) window.localStorage.removeItem(draftKey);
+                else window.localStorage.setItem(draftKey, tag + "\n" + text);
+            } catch (e) {
+                // Storage is disabled or full: the editor works without drafts.
+            }
+        }, 500);
+    });
+}
+
 /** Creates an editor inside host and returns its id for the other functions. */
-export function create(host, text, language) {
+export function create(host, text, language, draftKey, baseline, tag) {
     let bar = null;
     const view = new EditorView({
         parent: host,
@@ -284,6 +306,7 @@ export function create(host, text, language) {
                     focus: () => bar?.show(true),
                     blur: () => bar?.show(false),
                 }),
+                draftSaver(draftKey, baseline, tag),
             ],
         }),
     });

@@ -8,7 +8,11 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 
-<CodeEditor @ref="_editor" InitialText="@Starter" Language="@Language" />
+<CodeEditor @ref="_editor" InitialText="@Starter" Language="@Language" DraftKey="@CodeDrafts.KeyOf(TopicId, Quiz.Id)" DraftTag="@CodeDrafts.TagOf(Starter)" />
+@if (_editor?.RestoredDraft == true)
+{
+    <p class="question-hint">Восстановлен код с прошлого раза. «Сбросить» вернёт заготовку.</p>
+}
 
 <div class="question-actions">
     @if (CanRun)
@@ -191,7 +195,7 @@ else if (_first && _result is null && !_running)
             var reason = outdated
                 ? "Сайт обновился, пока эта страница была открыта, и компилятор старой версии уже недоступен."
                 : "Не удалось загрузить компилятор C#: связь прервалась. Проверьте интернет.";
-            _error = $"{reason} Перезагрузите страницу: прогресс сохранится, а код в редакторе — нет, скопируйте его, если он нужен.";
+            _error = $"{reason} Перезагрузите страницу: прогресс и код в редакторе сохранятся.";
             _offerReload = true;
         }
         catch (Exception exception)
@@ -216,5 +220,12 @@ else if (_first && _result is null && !_running)
     {
         if (_editor is not null)
             await _editor.SetTextAsync(Starter);
+    }
+
+    /// <summary>The note about a restored draft depends on the editor, which is known only after the first render.</summary>
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender && _editor?.RestoredDraft == true)
+            StateHasChanged();
     }
 }

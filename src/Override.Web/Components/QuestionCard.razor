@@ -5,6 +5,7 @@
 *@
 @inject ProgressStore Progress
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 <div class="question @StateClass">
     <div class="question-kind">Проверь себя · @Labels.Of(Quiz)</div>
@@ -286,6 +287,20 @@
         _ => null,
     };
 
+    /// <summary>A code task with a saved draft opens in the version the draft was written for.</summary>
+    private QuestionBlock? DraftVersion()
+    {
+        if (Question.Quiz is not CodeQuiz || Question.Variants is not { Count: > 0 } variants)
+            return null;
+
+        var stored = ((IJSInProcessRuntime)JS).Invoke<string?>("overrideStorage.get", CodeDrafts.KeyOf(TopicId, Question.Quiz.Id));
+        if (CodeDrafts.Parse(stored) is not { } draft)
+            return null;
+
+        return new[] { Question }.Concat(variants)
+            .FirstOrDefault(version => version.Quiz is CodeQuiz code && CodeDrafts.TagOf(code.Starter) == draft.Tag);
+    }
+
     /// <summary>A new question gets a version and a fresh order of options; a redraw of the same one keeps them.</summary>
     protected override void OnParametersSet()
     {
@@ -293,7 +308,7 @@
             return;
 
         _source = Question;
-        _shown = PickVariant ? Progress.PickVariant(TopicId, Question) : Question;
+        _shown = DraftVersion() ?? (PickVariant ? Progress.PickVariant(TopicId, Question) : Question);
         Reset();
         _revealed = false;
         _assessment = null;

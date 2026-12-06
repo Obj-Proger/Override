@@ -14,5 +14,12 @@ window.overrideStorage = {
         } catch (e) {
             return false;
         }
+    },
+    remove: function (key) {
+        try {
+            window.localStorage.removeItem(key);
+        } catch (e) {
+            // Nothing to remove when storage is disabled.
+        }
     }
 };

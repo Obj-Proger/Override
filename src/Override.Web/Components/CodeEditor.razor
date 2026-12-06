@@ -1,6 +1,7 @@
 @*
     A code editor. It loads the CodeMirror bundle on first use; if that fails, a plain text box takes its place,
-    so a task can always be solved.
+    so a task can always be solved. With a DraftKey, what is typed is kept in local storage and comes back the next
+    time the editor opens.
 *@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
@@ -8,7 +9,7 @@
 @if (_fallback)
 {
     <textarea class="answer-input code-fallback" rows="@Math.Max(6, _text.Split('\n').Length + 1)" spellcheck="false"
-              aria-label="Редактор кода" @bind="_text" @bind:event="oninput"></textarea>
+              aria-label="Редактор кода" @bind="_text" @bind:event="oninput" @bind:after="SaveDraft"></textarea>
 }
 else
 {
@@ -31,7 +32,44 @@ else
     [Parameter]
     public string Language { get; set; } = "csharp";
 
-    protected override void OnInitialized() => _text = InitialText;
+    /// <summary>Local storage key for the draft; null keeps nothing.</summary>
+    [Parameter]
+    public string? DraftKey { get; set; }
+
+    /// <summary>Which version of the task the draft belongs to: a draft with another tag is not restored.</summary>
+    [Parameter]
+    public string DraftTag { get; set; } = "";
+
+    /// <summary>The editor opened with a saved draft rather than the initial text.</summary>
+    public bool RestoredDraft { get; private set; }
+
+    private IJSInProcessRuntime Storage => (IJSInProcessRuntime)JS;
+
+    protected override void OnInitialized()
+    {
+        _text = InitialText;
+        if (DraftKey is null)
+            return;
+
+        var draft = CodeDrafts.Parse(Storage.Invoke<string?>("overrideStorage.get", DraftKey));
+        if (draft is { } found && found.Tag == DraftTag && found.Text != InitialText)
+        {
+            _text = found.Text;
+            RestoredDraft = true;
+        }
+    }
+
+    /// <summary>The text box saves on each change; the CodeMirror editor saves by itself.</summary>
+    private void SaveDraft()
+    {
+        if (DraftKey is null)
+            return;
+
+        if (_text == InitialText)
+            Storage.InvokeVoid("overrideStorage.remove", DraftKey);
+        else
+            Storage.Invoke<bool>("overrideStorage.set", DraftKey, CodeDrafts.Pack(DraftTag, _text));
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -41,7 +79,7 @@ else
         try
         {
             _module = await JS.InvokeAsync<IJSObjectReference>("import", ModulePath);
-            _editor = await _module.InvokeAsync<int>("create", _host, _text, Language);
+            _editor = await _module.InvokeAsync<int>("create", _host, _text, Language, DraftKey, InitialText, DraftTag);
         }
         catch (JSException)
         {
@@ -56,6 +94,8 @@ else
     public async Task SetTextAsync(string text)
     {
         _text = text;
+        RestoredDraft = false;
+        SaveDraft();
         if (_module is not null && _editor is { } id)
             await _module.InvokeVoidAsync("setText", id, text);
     }
