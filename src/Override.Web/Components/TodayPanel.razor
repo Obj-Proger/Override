@@ -5,19 +5,16 @@
 @inject ProgressStore Progress
 @inject Coach Coach
 
-@if (_plan is not null && (_plan.Questions.Count > 0 || _weak.Count > 0))
+@if (_plan is not null && (_plan.QuestionCount > 0 || _weak.Count > 0))
 {
     <section class="today">
         <div class="today-card">
             <div class="panel-title">Повторение</div>
-            @if (_plan.Questions.Count > 0)
+            @if (_plan.QuestionCount > 0)
             {
                 <p class="today-text">
-                    Сегодня: @Labels.Questions(_plan.Questions.Count), тем: @_plan.TopicCount · примерно @Labels.MinutesLong(_plan.Minutes)
-                    @if (_plan.TotalDue > _plan.Questions.Count)
-                    {
-                        <span class="meta"> · всего к повторению @_plan.TotalDue, остальные — следующими подходами</span>
-                    }
+                    Сегодня @Labels.Questions(_plan.QuestionCount) · примерно @Labels.MinutesLong(_plan.Minutes)
+                    <span class="meta">@PlanParts(_plan)</span>
                 </p>
                 <a class="button-check today-action" href="review">Начать повторение</a>
             }
@@ -59,6 +56,23 @@
     protected override void OnInitialized() => Progress.Changed += OnProgressChanged;
 
     protected override void OnParametersSet() => Refresh();
+
+    /// <summary>"Ошибки — 10, проверка тем — 1. Ещё 45 — следующими подходами."</summary>
+    private static string PlanParts(ReviewPlan plan)
+    {
+        var parts = new List<string>();
+        if (plan.Errors.Count > 0)
+            parts.Add($"ошибки — {plan.Errors.Count}");
+        if (plan.Checks.Count > 0)
+            parts.Add($"проверка тем — {plan.Checks.Count}");
+
+        var text = string.Join(", ", parts);
+        text = char.ToUpperInvariant(text[0]) + text[1..] + ".";
+        if (plan.TotalDue > plan.QuestionCount)
+            text += $" Ещё {plan.TotalDue - plan.QuestionCount} — следующими подходами.";
+
+        return text;
+    }
 
     private void Refresh()
     {

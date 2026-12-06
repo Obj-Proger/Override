@@ -22,6 +22,28 @@ public static class Strength
         return overdue <= TimeSpan.Zero ? value : value * Math.Pow(0.5, overdue / interval);
     }
 
+    /// <summary>Strength of a finished topic right after a check at each level.</summary>
+    private static readonly double[] _levelStrength = [0.6, 0.75, 0.85, 0.95, 1.0];
+
+    /// <summary>
+    /// A finished topic: strength by its check level, fading when a check is overdue, and lowered by open errors,
+    /// half of the share of its questions that have them.
+    /// </summary>
+    public static double OfCheckedTopic(TopicCheckState state, int openErrors, int questions, DateTimeOffset now)
+    {
+        if (state.Level == 0 || state.Last is not { } last)
+            return 0;
+
+        var value = _levelStrength[state.Level - 1];
+        var interval = TopicSchedule.IntervalOf(state.Level);
+        var overdue = now - (last + interval);
+        if (overdue > TimeSpan.Zero)
+            value *= Math.Pow(0.5, overdue / interval);
+
+        var errorShare = questions == 0 ? 0 : Math.Min(1.0, (double)openErrors / questions);
+        return value * (1 - errorShare / 2);
+    }
+
     /// <summary>The average over the questions; questions never answered count as 0.</summary>
     public static double OfTopic(IEnumerable<ReviewState> questions, DateTimeOffset now)
     {

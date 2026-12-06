@@ -82,4 +82,43 @@ public sealed class ReviewScheduleTests
         Assert.Null(recalledLater.Due);
         Assert.False(recalledLater.LastWasProblem);
     }
+
+    [Fact]
+    public void RightAnswerNeverOpensAnError()
+    {
+        var state = ReviewSchedule.StateOf([At(0, Outcome.Correct)]);
+
+        Assert.False(state.OpenError);
+        Assert.False(state.IsErrorDue(_start.AddDays(30)));
+    }
+
+    [Fact]
+    public void ErrorClosesAfterTwoRightReviews()
+    {
+        var wrong = ReviewSchedule.StateOf([At(0, Outcome.Wrong)]);
+        var once = ReviewSchedule.StateOf([At(0, Outcome.Wrong), At(1, Outcome.Correct)]);
+        var twice = ReviewSchedule.StateOf([At(0, Outcome.Wrong), At(1, Outcome.Correct), At(4, Outcome.Correct)]);
+
+        Assert.True(wrong.IsErrorDue(_start.AddDays(1)));
+        Assert.True(once.OpenError);
+        Assert.Equal(_start.AddDays(4), once.Due);
+        Assert.False(twice.OpenError);
+    }
+
+    [Fact]
+    public void ProblemReopensAClosedError()
+    {
+        var state = ReviewSchedule.StateOf([At(0, Outcome.Wrong), At(1, Outcome.Correct), At(4, Outcome.Correct), At(20, Outcome.Wrong)]);
+
+        Assert.True(state.OpenError);
+        Assert.Equal(1, state.Box);
+    }
+
+    [Fact]
+    public void RecalledClosesAForgottenRecall()
+    {
+        var state = ReviewSchedule.StateOf([At(0, Outcome.Forgot), At(1, Outcome.Recalled)]);
+
+        Assert.False(state.OpenError);
+    }
 }

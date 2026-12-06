@@ -175,7 +175,7 @@
     private void CountDue()
     {
         var plan = Coach.PlanReview(_index!);
-        _dueToday = plan.Questions.Count;
+        _dueToday = plan.QuestionCount;
         _dueTotal = plan.TotalDue;
     }
 

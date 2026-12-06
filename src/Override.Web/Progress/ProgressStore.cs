@@ -113,6 +113,14 @@ public sealed class ProgressStore
                 .ToList();
         }
 
+        foreach (var (id, results) in other.Checks)
+        {
+            var mine = _data.Checks.GetValueOrDefault(id) ?? [];
+            _data.Checks[id] = mine.Concat(NotIn(mine, results, r => (MinuteOf(r.At), r.Correct, r.Total)))
+                .OrderBy(result => result.At)
+                .ToList();
+        }
+
         foreach (var (key, index) in other.Variants)
             _data.Variants.TryAdd(key, index);
 
@@ -223,6 +231,18 @@ public sealed class ProgressStore
         Save();
     }
 
+    public void RecordCheck(string topicId, CheckResult result)
+    {
+        if (!_data.Checks.TryGetValue(topicId, out var results))
+            _data.Checks[topicId] = results = [];
+
+        results.Add(result);
+        if (results.Count > MaxAttemptsPerQuestion)
+            results.RemoveRange(0, results.Count - MaxAttemptsPerQuestion);
+
+        Save();
+    }
+
     /// <summary>The best result of the topic test, or null if it was never taken.</summary>
     public TestResult? BestTest(string topicId) =>
         _data.Tests.TryGetValue(topicId, out var results)
@@ -266,16 +286,72 @@ public sealed class ProgressStore
     public ReviewState ReviewOf(string topicId, string questionId) => ReviewSchedule.StateOf(AttemptsOf(topicId, questionId));
 
     /// <summary>
-    /// How well the topic is known now, from 0 to 1, by the checked questions at the reader's level.
-    /// After a passed quick check only the answered questions count: the rest were skipped on purpose.
+    /// Everything that showed how well the topic is known, for its checks: tests, the quick check, topic checks in
+    /// reviews, and the moment every checked question had been answered right.
+    /// </summary>
+    private IEnumerable<TopicEvent> EventsOf(TopicEntry topic)
+    {
+        foreach (var test in _data.Tests.GetValueOrDefault(topic.Id) ?? [])
+            yield return new TopicEvent(test.At, test.Share >= TestPassShare);
+
+        if (_data.KnownTopics.TryGetValue(topic.Id, out var known))
+            yield return new TopicEvent(known, true);
+
+        foreach (var check in _data.Checks.GetValueOrDefault(topic.Id) ?? [])
+            yield return new TopicEvent(check.At, check.Passed);
+
+        var questions = QuestionsFor(topic);
+        if (questions.Count > 0)
+        {
+            var firstRight = questions
+                .Select(q => AttemptsOf(topic.Id, q.Id).FirstOrDefault(a => a.First && a.Outcome == Outcome.Correct))
+                .ToList();
+            if (firstRight.All(a => a is not null))
+                yield return new TopicEvent(firstRight.Max(a => a!.At), true);
+        }
+    }
+
+    /// <summary>Where the topic stands in its checks: level 0 until it is done.</summary>
+    public TopicCheckState CheckStateOf(TopicEntry topic) => TopicSchedule.StateOf(EventsOf(topic));
+
+    /// <summary>A sample of the topic's questions is due to be asked again.</summary>
+    public bool IsCheckDue(TopicEntry topic) => CheckStateOf(topic).IsDue(DateTimeOffset.Now) && CheckCandidates(topic).Count > 0;
+
+    /// <summary>
+    /// Questions a topic check may ask: checked lesson and test questions at the reader's level, except code tasks,
+    /// which need the compiler, and questions with an open error, which are reviewed on their own anyway.
+    /// </summary>
+    public IReadOnlyList<CheckCandidate> CheckCandidates(TopicEntry topic)
+    {
+        var existing = topic.QuestionIds?.ToHashSet();
+        return QuestionsFor(topic)
+            .Concat((topic.TestPool ?? []).Where(q => _profile.Shows(q.Level, topic.Path)))
+            .Where(q => !q.Runs && (existing is null || existing.Contains(q.Id)))
+            .DistinctBy(q => q.Id)
+            .Select(q => (Question: q, Attempts: AttemptsOf(topic.Id, q.Id)))
+            .Where(pair => !ReviewSchedule.StateOf(pair.Attempts).OpenError)
+            .Select(pair => new CheckCandidate(pair.Question.Id, pair.Attempts.Count > 0 ? pair.Attempts[^1].At : null))
+            .ToList();
+    }
+
+    /// <summary>
+    /// How well the topic is known now, from 0 to 1. A done topic is judged by its checks and open errors.
+    /// Before that it is the average of the question boxes at the reader's level; after a passed quick check only
+    /// the answered questions count, since the rest were skipped on purpose.
     /// </summary>
     public double StrengthOf(TopicEntry topic)
     {
-        var states = QuestionsFor(topic).Select(q => ReviewOf(topic.Id, q.Id)).ToList();
+        var now = DateTimeOffset.Now;
+        var questions = QuestionsFor(topic);
+        var check = CheckStateOf(topic);
+        if (check.Level > 0)
+            return Strength.OfCheckedTopic(check, OpenErrorCount(topic), Math.Max(questions.Count, 1), now);
+
+        var states = questions.Select(q => ReviewOf(topic.Id, q.Id)).ToList();
         if (PassedQuickCheck(topic.Id) && states.Any(s => s.Box > 0))
             states = states.Where(s => s.Box > 0).ToList();
 
-        return Strength.OfTopic(states, DateTimeOffset.Now);
+        return Strength.OfTopic(states, now);
     }
 
     /// <summary>
@@ -284,23 +360,32 @@ public sealed class ProgressStore
     /// </summary>
     public IReadOnlyList<ReviewState> ReviewsOf(TopicEntry topic) => ReviewEntries(topic).Select(e => e.State).ToList();
 
-    /// <summary>Ids of the topic's questions that are due for review now.</summary>
+    /// <summary>Ids of the topic's questions with an open error whose review is due now.</summary>
     public IReadOnlyList<string> DueQuestions(TopicEntry topic)
     {
         var now = DateTimeOffset.Now;
-        return ReviewEntries(topic).Where(e => e.State.IsDue(now)).Select(e => e.Id).ToList();
+        return ReviewEntries(topic).Where(e => e.State.IsErrorDue(now)).Select(e => e.Id).ToList();
     }
 
-    public int DueCount(TopicEntry topic) => DueQuestions(topic).Count;
+    /// <summary>Questions to review today: due errors and, when the topic check is due, its questions.</summary>
+    public int DueCount(TopicEntry topic) =>
+        DueQuestions(topic).Count + (IsCheckDue(topic) ? Math.Min(TopicSchedule.CheckSize, CheckCandidates(topic).Count) : 0);
+
+    private int OpenErrorCount(TopicEntry topic) => ReviewsOf(topic).Count(state => state.OpenError);
 
     /// <summary>The topic has answers at all: only such topics can be weak.</summary>
     public bool HasAnswers(TopicEntry topic) => ReviewEntries(topic).Any(e => e.State.Box > 0);
 
-    /// <summary>The nearest planned review of the topic, or null when nothing is planned.</summary>
-    public DateTimeOffset? NextReview(TopicEntry topic) => ReviewsOf(topic).Min(state => state.Due);
+    /// <summary>The nearest planned review of the topic, an error or a check, or null when nothing is planned.</summary>
+    public DateTimeOffset? NextReview(TopicEntry topic)
+    {
+        var error = ReviewsOf(topic).Where(state => state.OpenError).Min(state => state.Due);
+        var check = CheckStateOf(topic).Due;
+        return error is null ? check : check is null ? error : error < check ? error : check;
+    }
 
-    /// <summary>The last counted answer to some question of the topic was a problem.</summary>
-    public bool HasGaps(TopicEntry topic) => ReviewsOf(topic).Any(state => state.LastWasProblem);
+    /// <summary>Some question of the topic has an open error: a problem not yet answered right twice in reviews.</summary>
+    public bool HasGaps(TopicEntry topic) => ReviewsOf(topic).Any(state => state.OpenError);
 
     /// <summary>Every answered question of the topic at the reader's level, with its answers, for the skill card.</summary>
     public IReadOnlyList<QuestionStat> QuestionStatsOf(TopicEntry topic) =>

@@ -9,12 +9,12 @@ using Override.Web.Content;
 namespace Override.Web.Progress;
 
 /// <summary>
-/// A question the reader made mistakes on: its text and code as HTML, and its answers. Fixed means the last
-/// counted answer was right, so the mistake is in the past.
+/// A question the reader made mistakes on: its text and code as HTML, and its answers. Fixed means the error is
+/// closed: the question was answered right in reviews after it.
 /// </summary>
 public sealed record SkillQuestion(string Id, string PromptHtml, string? CodeHtml, QuestionStat Stat)
 {
-    public bool Fixed => !Stat.Review.LastWasProblem;
+    public bool Fixed => !Stat.Review.OpenError;
 }
 
 /// <summary>A topic in the skill card, with how many questions were answered and the ones with mistakes.</summary>
@@ -157,7 +157,7 @@ public sealed partial class SkillCard(ProgressStore progress, ProfileStore profi
         if (topic.BestTest is { } test)
             parts.Add($"тест {Labels.Percent(test.Share)}");
         if (topic.HasGaps)
-            parts.Add("есть ошибки в последних ответах");
+            parts.Add("есть незакрытые ошибки");
 
         return $"{topic.Topic.Title} ({Labels.Of(topic.Topic.Level)}): {string.Join(", ", parts)}";
     }

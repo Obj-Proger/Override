@@ -996,6 +996,7 @@ th {
 }
 
 .option input {
+    flex-shrink: 0;
     width: 18px;
     height: 18px;
     accent-color: var(--accent);
@@ -1532,6 +1533,11 @@ textarea.answer-input {
 .today-text {
     margin: 8px 0 12px;
     color: var(--muted);
+}
+
+.today-text .meta {
+    display: block;
+    margin-top: 4px;
 }
 
 .today-action {

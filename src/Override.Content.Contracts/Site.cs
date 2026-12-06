@@ -17,7 +17,8 @@ public sealed record SectionEntry(
 /// CheckedQuestions are the questions the site checks by itself, which decide whether the topic is done.
 /// Requires are the ids of the topics to know first. TestQuestions is the number of questions in one test attempt,
 /// 0 without a test. QuestionIds lists every question of the topic, test included: answers to questions that are
-/// gone from the content are left out of reviews.
+/// gone from the content are left out of reviews. TestPool lists the checked questions of the test pool, which
+/// topic checks draw from along with the lesson questions.
 /// </summary>
 public sealed record TopicEntry(
     string Id,
@@ -30,7 +31,8 @@ public sealed record TopicEntry(
     IReadOnlyList<QuestionEntry> CheckedQuestions,
     IReadOnlyList<string> Requires,
     int TestQuestions,
-    IReadOnlyList<string>? QuestionIds = null);
+    IReadOnlyList<string>? QuestionIds = null,
+    IReadOnlyList<QuestionEntry>? TestPool = null);
 
 /// <summary>
 /// A question of a topic with the level it is meant for: its own, its block's or the topic's, whichever is higher.

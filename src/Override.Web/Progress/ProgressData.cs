@@ -25,6 +25,9 @@ public sealed class ProgressData
     /// <summary>Results of topic tests by topic id, oldest first.</summary>
     public Dictionary<string, List<TestResult>> Tests { get; set; } = [];
 
+    /// <summary>Results of topic checks in reviews by topic id, oldest first.</summary>
+    public Dictionary<string, List<CheckResult>> Checks { get; set; } = [];
+
     /// <summary>The version of each question shown last, by question key: 0 is the question, 1 and on its variants.</summary>
     public Dictionary<string, int> Variants { get; set; } = [];
 }
@@ -62,4 +65,11 @@ public sealed record QuestionStat(string Id, int Answers, int Problems, Outcome 
 public sealed record TestResult(DateTimeOffset At, int Correct, int Total, int Seconds, bool TimedOut)
 {
     public double Share => Total == 0 ? 0 : (double)Correct / Total;
+}
+
+/// <summary>A topic check in a review: right first answers out of the questions asked.</summary>
+public sealed record CheckResult(DateTimeOffset At, int Correct, int Total)
+{
+    [JsonIgnore]
+    public bool Passed => Correct == Total;
 }

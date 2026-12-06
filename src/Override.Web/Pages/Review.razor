@@ -14,7 +14,8 @@
     }
     else if (_items.Count == 0)
     {
-        <p class="catalog-lead">На сегодня повторять нечего. Вопросы возвращаются по расписанию: через 1, 3, 7, 16 и 35 дней после верного ответа, а после ошибки — на следующий день.</p>
+        <p class="catalog-lead">На сегодня повторять нечего.</p>
+        <p>Вопрос с ошибкой возвращается на следующий день, потом через 3 дня; два верных ответа подряд закрывают ошибку. Пройденные темы проверяются выборочно, по 4 вопроса: через неделю, 3 недели, 2 и 4 месяца, потом раз в полгода. Ошибка в проверке сокращает интервал.</p>
         <a class="button" href="">На главную</a>
     }
     else if (_position >= _items.Count)
@@ -35,8 +36,11 @@
     {
         var item = _items[_position];
 
-        <p class="catalog-lead">Вопрос @(_position + 1) из @_items.Count · тема <a href="@item.Topic.Path">@item.Topic.Title</a></p>
-        <QuestionCard @key="item" TopicId="@item.Topic.Id" Question="item.Question" IsSummary="item.IsSummary" OnAnswered="() => _answered = true" />
+        <p class="catalog-lead">
+            Вопрос @(_position + 1) из @_items.Count · @(item.Check is null ? "ошибка по теме" : "проверка темы")
+            <a href="@item.Topic.Path">@item.Topic.Title</a>
+        </p>
+        <QuestionCard @key="item" TopicId="@item.Topic.Id" Question="item.Question" IsSummary="item.IsSummary" OnAnswered="result => Answered(item, result)" />
 
         <div class="lesson-nav">
             <button type="button" class="button-primary" disabled="@(!_answered)" @onclick="Next">
@@ -51,7 +55,21 @@
     private int _position;
     private bool _answered;
 
-    private sealed record ReviewItem(TopicPage Topic, QuestionBlock Question, bool IsSummary);
+    /// <summary>Check is set for a question of a topic check, shared by the questions of that check.</summary>
+    private sealed record ReviewItem(TopicPage Topic, QuestionBlock Question, bool IsSummary, CheckTally? Check = null);
+
+    /// <summary>Right first answers of a topic check, recorded when its last question is answered.</summary>
+    private sealed class CheckTally(int total)
+    {
+        public int Total { get; } = total;
+
+        public int Answered { get; set; }
+
+        public int Correct { get; set; }
+    }
+
+    /// <summary>Items already answered: a question may report more than one answer, only the first one counts.</summary>
+    private readonly HashSet<ReviewItem> _counted = [];
 
     /// <summary>How many questions are still due after this session, offered as another one.</summary>
     private int _left;
@@ -64,25 +82,57 @@
         _items = null;
         _position = 0;
         _answered = false;
+        _counted.Clear();
         var index = await Content.GetIndexAsync();
         var plan = Coach.PlanReview(index);
         var items = new List<ReviewItem>();
 
-        foreach (var due in plan.Questions)
+        foreach (var due in plan.Errors)
         {
             var topic = await Content.GetTopicAsync(due.TopicId);
-            var found = topic.Steps
-                .SelectMany(step => step.Blocks.OfType<QuestionBlock>().Select(block => (Step: step, Block: block)))
-                .FirstOrDefault(pair => pair.Block.Quiz.Id == due.QuestionId);
+            if (Find(topic, due.QuestionId) is { } found)
+                items.Add(new ReviewItem(topic, found.Question, found.IsSummary));
+        }
 
-            // Test questions are reviewed too. A question removed from the content since it was answered is skipped.
-            if (found.Block is not null)
-                items.Add(new ReviewItem(topic, found.Block, found.Step.Kind == StepKind.Summary));
-            else if (topic.Test.FirstOrDefault(question => question.Quiz.Id == due.QuestionId) is { } testQuestion)
-                items.Add(new ReviewItem(topic, testQuestion, false));
+        foreach (var check in plan.Checks)
+        {
+            var topic = await Content.GetTopicAsync(check.Topic.Id);
+            var found = check.QuestionIds.Select(id => Find(topic, id)).OfType<(QuestionBlock Question, bool IsSummary)>().ToList();
+            var tally = new CheckTally(found.Count);
+            items.AddRange(found.Select(f => new ReviewItem(topic, f.Question, f.IsSummary, tally)));
         }
 
         _items = items;
+    }
+
+    /// <summary>
+    /// A lesson or test question by id. Test questions are reviewed too. A question removed from the content since it
+    /// was answered is skipped.
+    /// </summary>
+    private static (QuestionBlock Question, bool IsSummary)? Find(TopicPage topic, string id)
+    {
+        var found = topic.Steps
+            .SelectMany(step => step.Blocks.OfType<QuestionBlock>().Select(block => (Step: step, Block: block)))
+            .FirstOrDefault(pair => pair.Block.Quiz.Id == id);
+
+        if (found.Block is not null)
+            return (found.Block, found.Step.Kind == StepKind.Summary);
+
+        return topic.Test.FirstOrDefault(question => question.Quiz.Id == id) is { } test ? (test, false) : null;
+    }
+
+    private void Answered(ReviewItem item, AnswerResult result)
+    {
+        _answered = true;
+        if (!_counted.Add(item) || item.Check is not { } check)
+            return;
+
+        check.Answered++;
+        if (result.Outcome == Outcome.Correct)
+            check.Correct++;
+
+        if (check.Answered == check.Total)
+            Progress.RecordCheck(item.Topic.Id, new CheckResult(DateTimeOffset.Now, check.Correct, check.Total));
     }
 
     private async Task Next()

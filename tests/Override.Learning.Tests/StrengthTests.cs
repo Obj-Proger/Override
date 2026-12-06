@@ -37,4 +37,16 @@ public sealed class StrengthTests
 
         Assert.Equal(0.5, topic);
     }
+
+    [Fact]
+    public void CheckedTopicFadesWhenOverdueAndWithOpenErrors()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var state = new TopicCheckState(2, start, start.AddDays(21));
+
+        Assert.Equal(0.75, Strength.OfCheckedTopic(state, 0, 10, start.AddDays(10)), 3);
+        Assert.Equal(0.375, Strength.OfCheckedTopic(state, 0, 10, start.AddDays(42)), 3);
+        Assert.Equal(0.6, Strength.OfCheckedTopic(state, 4, 10, start.AddDays(10)), 3);
+        Assert.Equal(0, Strength.OfCheckedTopic(TopicCheckState.None, 0, 10, start));
+    }
 }

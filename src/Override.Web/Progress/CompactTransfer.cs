@@ -14,7 +14,10 @@ namespace Override.Web.Progress;
 /// </summary>
 public static class CompactTransfer
 {
-    public const byte FormatVersion = 2;
+    public const byte FormatVersion = 3;
+
+    /// <summary>The previous format, without topic checks: links made before them still open.</summary>
+    private const byte PreviousVersion = 2;
 
     /// <summary>Times are minutes from this moment.</summary>
     private static readonly DateTimeOffset Epoch = new(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -76,6 +79,19 @@ public static class CompactTransfer
                 writer.Hash(key);
                 writer.Count(index);
             }
+
+            writer.Count(progress.Checks.Count);
+            foreach (var (id, results) in progress.Checks)
+            {
+                writer.Hash(id);
+                writer.Count(results.Count);
+                foreach (var result in results)
+                {
+                    writer.Time(result.At);
+                    writer.Count(result.Correct);
+                    writer.Count(result.Total);
+                }
+            }
         }
 
         return Convert.ToBase64String(buffer.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -90,7 +106,8 @@ public static class CompactTransfer
             var bytes = Convert.FromBase64String(base64 + new string('=', (4 - base64.Length % 4) % 4));
             using var deflate = new DeflateStream(new MemoryStream(bytes), CompressionMode.Decompress);
             var reader = new Reader(deflate);
-            if (reader.Byte() != FormatVersion)
+            var version = reader.Byte();
+            if (version is not (FormatVersion or PreviousVersion))
                 return null;
 
             var names = KnownNames(index);
@@ -147,6 +164,17 @@ public static class CompactTransfer
                 var variant = reader.Count();
                 if (key is not null)
                     progress.Variants[key] = variant;
+            }
+
+            for (var i = version == PreviousVersion ? 0 : reader.Count(); i > 0; i--)
+            {
+                var id = Name(reader.Hash());
+                var results = new List<CheckResult>();
+                for (var j = reader.Count(); j > 0; j--)
+                    results.Add(new CheckResult(reader.Time(), reader.Count(), reader.Count()));
+
+                if (id is not null)
+                    progress.Checks[id] = results;
             }
 
             return new TransferData(ProgressTransfer.CurrentVersion, progress, profile);

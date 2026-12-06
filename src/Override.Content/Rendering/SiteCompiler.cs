@@ -86,7 +86,17 @@ public static class SiteCompiler
             .ToList(),
         topic.Topic.Metadata.Requires,
         topic.Topic.TestPool.Count == 0 ? 0 : topic.Topic.TestSize,
-        topic.Topic.Steps.SelectMany(step => step.Blocks).OfType<QuizBlock>().Select(block => block.Quiz.Id).Distinct().ToList());
+        topic.Topic.Steps.SelectMany(step => step.Blocks).OfType<QuizBlock>().Select(block => block.Quiz.Id).Distinct().ToList(),
+        topic.Topic.Steps
+            .Where(step => step.Kind == StepKind.Test)
+            .SelectMany(step => step.Blocks)
+            .OfType<QuizBlock>()
+            .Where(block => AnswerChecker.IsChecked(block.Quiz))
+            .Select(block => new QuestionEntry(
+                block.Quiz.Id,
+                Highest(topic.Topic.Metadata.Level, block.Level, block.Quiz.Level),
+                AnswerChecker.Runs(block.Quiz)))
+            .ToList());
 
     private static Level Highest(Level topic, Level? block, Level? question) =>
         (Level)Math.Max((int)topic, Math.Max((int)(block ?? topic), (int)(question ?? topic)));
