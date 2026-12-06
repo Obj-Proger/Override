@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-labelledby="t d">
+  <title id="t">Раскрутка стека</title>
+  <desc id="d">Три кадра стека вызовов сверху вниз: Main вызывает Load, Load вызывает Parse. В Parse брошено исключение. В Parse и Load нет подходящего catch, поэтому код после места ошибки и после вызова Parse не выполняется. Исключение поднимается до Main, где его ловит catch, и программа продолжается после этого catch.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .err{fill:var(--fig-err-soft,#FDE7E7);stroke:var(--fig-err,#C62828);stroke-width:2}
+    .okc{fill:var(--fig-ok-soft,#E3F4EA);stroke:var(--fig-ok,#1E8E4E);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .code{fill:var(--fig-text,#26262C);font:500 14px 'JetBrains Mono',Consolas,monospace}
+    .skip{fill:var(--fig-muted,#5C5C66);font:500 14px 'JetBrains Mono',Consolas,monospace;text-decoration:line-through}
+    .arrow{fill:none;stroke:var(--fig-err,#C62828);stroke-width:2.5}
+    .head{fill:var(--fig-err,#C62828)}
+    .bad{fill:var(--fig-err,#C62828);font:600 13px Inter,system-ui,sans-serif}
+    .ok{fill:var(--fig-ok,#1E8E4E);font:600 13px Inter,system-ui,sans-serif}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="head"/>
+    </marker>
+  </defs>
+
+  <text x="20" y="26" class="h">Стек вызовов</text>
+
+  <rect x="20" y="40" width="470" height="110" rx="12" class="panel"/>
+  <text x="36" y="64" class="h">Main</text>
+  <rect x="36" y="74" width="440" height="30" rx="6" class="cell"/>
+  <text x="48" y="94" class="code">try { Load(); <tspan class="skip">Show();</tspan> }</text>
+  <rect x="36" y="110" width="440" height="30" rx="6" class="okc"/>
+  <text x="48" y="130" class="code">catch (FormatException) { ... }</text>
+
+  <rect x="20" y="166" width="470" height="74" rx="12" class="panel"/>
+  <text x="36" y="190" class="h">Load — нет catch</text>
+  <rect x="36" y="200" width="440" height="30" rx="6" class="cell"/>
+  <text x="48" y="220" class="code">Parse(text); <tspan class="skip">Save();</tspan></text>
+
+  <rect x="20" y="256" width="470" height="74" rx="12" class="panel"/>
+  <text x="36" y="280" class="h">Parse — нет catch</text>
+  <rect x="36" y="290" width="440" height="30" rx="6" class="err"/>
+  <text x="48" y="310" class="code">int.Parse("abc"); <tspan class="skip">return;</tspan></text>
+
+  <path d="M496 305 C 560 305, 560 215, 500 215" class="arrow" marker-end="url(#ah)"/>
+  <path d="M496 215 C 560 215, 560 125, 482 125" class="arrow" marker-end="url(#ah)"/>
+
+  <text x="572" y="300" class="bad">брошено</text>
+  <text x="572" y="318" class="bad">исключение</text>
+  <text x="572" y="210" class="m">поднимается</text>
+  <text x="572" y="228" class="m">выше</text>
+  <text x="572" y="120" class="ok">поймано</text>
+  <text x="572" y="138" class="m">дальше код</text>
+  <text x="572" y="156" class="m">после catch</text>
+
+  <text x="20" y="352" class="m">Зачёркнутый код не выполняется: исключение прерывает каждый метод, через который проходит.</text>
+</svg>
