@@ -71,7 +71,7 @@ public interface IDisposable
 ```csharp
 var reader = new StreamReader("data.txt");
 string text = reader.ReadToEnd();
-reader.Dispose();        // файл закрыт
+reader.Dispose();  // файл закрыт
 ```
 
 Знакомые классы с `IDisposable`: `FileStream`, `StreamReader`, `StreamWriter`, `HttpClient`, соединения и команды баз данных (`NpgsqlConnection`), `Timer`, `CancellationTokenSource`, `SemaphoreSlim`.
@@ -86,7 +86,7 @@ try
 }
 finally
 {
-    reader.Dispose();    // выполнится и при исключении
+    reader.Dispose();  // выполнится и при исключении
 }
 ```
 
@@ -140,7 +140,7 @@ explain: |
 using (var reader = new StreamReader("data.txt"))
 {
     string text = reader.ReadToEnd();
-}   // здесь reader.Dispose()
+}  // здесь reader.Dispose()
 ```
 
 Компилятор разворачивает это ровно в `try/finally` из предыдущей части, только с проверкой на `null`. Переменная из `using` доступна только внутри блока, и присвоить ей другое значение нельзя.
@@ -153,7 +153,7 @@ void Copy(string from, string to)
     using var input = File.OpenRead(from);
     using var output = File.Create(to);
     input.CopyTo(output);
-}   // здесь output.Dispose(), затем input.Dispose()
+}  // здесь output.Dispose(), затем input.Dispose()
 ```
 
 **Освобождаются в обратном порядке**: последний созданный — первым. Это логично: то, что создано позже, может зависеть от созданного раньше. Например, команда базы данных использует соединение, поэтому сначала освобождают команду, потом соединение.
@@ -353,8 +353,8 @@ public sealed class CsvWriter : IDisposable
 ```csharp
 using (logger.BeginScope("Заказ 42"))
 {
-    logger.LogInformation("Оплачен");    // в логе будет пометка «Заказ 42»
-}   // пометка снята
+    logger.LogInformation("Оплачен");  // в логе будет пометка «Заказ 42»
+}                                      // пометка снята
 ```
 
 **Асинхронное освобождение.** Если для освобождения нужно, например, дописать данные по сети, класс реализует `IAsyncDisposable` с методом `DisposeAsync`, и пишут `await using`. Об `async` и `await` — в разделе об асинхронности.
@@ -471,13 +471,13 @@ variants:
 ```csharp
 public class NativeBuffer : IDisposable
 {
-    private IntPtr _handle;   // неуправляемый ресурс
+    private IntPtr _handle;  // неуправляемый ресурс
     private bool _disposed;
 
     public void Dispose()
     {
         Dispose(disposing: true);
-        GC.SuppressFinalize(this);   // финализатор больше не нужен
+        GC.SuppressFinalize(this);  // финализатор больше не нужен
     }
 
     protected virtual void Dispose(bool disposing)
@@ -487,7 +487,7 @@ public class NativeBuffer : IDisposable
         {
             // освободить управляемые объекты-поля (у них свой Dispose)
         }
-        FreeHandle(_handle);         // неуправляемое — в обоих случаях
+        FreeHandle(_handle);  // неуправляемое — в обоих случаях
         _disposed = true;
     }
 

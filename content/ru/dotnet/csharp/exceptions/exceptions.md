@@ -69,7 +69,7 @@ variants:
 ```csharp
 try
 {
-    int age = int.Parse(input);    // может бросить FormatException
+    int age = int.Parse(input);  // может бросить FormatException
     Console.WriteLine($"Возраст: {age}");
 }
 catch (FormatException e)
@@ -113,8 +113,8 @@ Exception
 
 ```csharp
 try { Load(); }
-catch (FileNotFoundException) { Console.WriteLine("Нет файла"); }   // частный — первым
-catch (IOException) { Console.WriteLine("Ошибка ввода-вывода"); }   // общий — после
+catch (FileNotFoundException) { Console.WriteLine("Нет файла"); }  // частный — первым
+catch (IOException) { Console.WriteLine("Ошибка ввода-вывода"); }  // общий — после
 ```
 
 Имя переменной в `catch` можно не писать, если объект исключения не нужен: `catch (FormatException)`.
@@ -240,11 +240,11 @@ explain: |
 var file = File.OpenRead("data.txt");
 try
 {
-    Process(file);       // может бросить исключение
+    Process(file);   // может бросить исключение
 }
 finally
 {
-    file.Dispose();      // закроется в любом случае
+    file.Dispose();  // закроется в любом случае
 }
 ```
 
@@ -280,7 +280,7 @@ static int Get()
     }
     finally
     {
-        Console.Write("finally ");   // напечатается до того, как вызвавший код получит 1
+        Console.Write("finally ");  // напечатается до того, как вызвавший код получит 1
     }
 }
 ```
@@ -398,8 +398,8 @@ variants:
 static int Get()
 {
     int x = 1;
-    try { return x; }      // к возврату приготовлено значение 1
-    finally { x = 2; }     // на результат не влияет
+    try { return x; }   // к возврату приготовлено значение 1
+    finally { x = 2; }  // на результат не влияет
 }
 // Get() вернёт 1
 ```
@@ -482,9 +482,9 @@ public void Withdraw(decimal amount)
 Проверки аргументов в начале метода называют **guard clauses**. Для частых случаев есть готовые методы:
 
 ```csharp
-ArgumentNullException.ThrowIfNull(customer);              // null → ArgumentNullException
-ArgumentException.ThrowIfNullOrEmpty(name);               // null или "" → исключение
-ArgumentOutOfRangeException.ThrowIfNegative(count);       // count < 0 → ArgumentOutOfRangeException
+ArgumentNullException.ThrowIfNull(customer);         // null → ArgumentNullException
+ArgumentException.ThrowIfNullOrEmpty(name);          // null или "" → исключение
+ArgumentOutOfRangeException.ThrowIfNegative(count);  // count < 0 → ArgumentOutOfRangeException
 ```
 
 Имя параметра они подставляют сами. В ручных проверках имя пишут через `nameof(amount)`, а не строкой: при переименовании параметра `nameof` переименуется вместе с ним.
@@ -499,7 +499,7 @@ try
 catch (Exception ex)
 {
     logger.LogError(ex, "Не удалось сохранить заказ");
-    throw;       // то же исключение летит дальше со всем стеком вызовов
+    throw;  // то же исключение летит дальше со всем стеком вызовов
 }
 ```
 
@@ -602,7 +602,7 @@ explain: |
 
 ```csharp
 try { SaveOrder(order); }
-catch (Exception) { }     // заказ не сохранился, но никто об этом не узнает
+catch (Exception) { }  // заказ не сохранился, но никто об этом не узнает
 ```
 
 Правила, которых ждут на работе:
@@ -620,7 +620,7 @@ try
 }
 catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
 {
-    Console.WriteLine("Страница не найдена");      // только 404
+    Console.WriteLine("Страница не найдена");         // только 404
 }
 catch (HttpRequestException ex)
 {

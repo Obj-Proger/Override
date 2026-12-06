@@ -219,7 +219,7 @@ explain: |
 ```csharp
 public static class RequestLog
 {
-    public static readonly List<string> Entries = new();   // растёт с каждым запросом, ничего не удаляется
+    public static readonly List<string> Entries = new();  // растёт с каждым запросом, ничего не удаляется
 }
 ```
 
@@ -230,9 +230,9 @@ public static class RequestLog
 ```csharp
 public class OrderWindow : IDisposable
 {
-    public OrderWindow() => AppSettings.Changed += Refresh;    // AppSettings живёт всю программу
+    public OrderWindow() => AppSettings.Changed += Refresh;  // AppSettings живёт всю программу
 
-    public void Dispose() => AppSettings.Changed -= Refresh;   // без этого окно не соберётся
+    public void Dispose() => AppSettings.Changed -= Refresh;  // без этого окно не соберётся
 
     private void Refresh() { /* ... */ }
 }

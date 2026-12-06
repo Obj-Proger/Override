@@ -43,8 +43,8 @@ variants:
 
 ```csharp
 string date = "2026-12-06";
-int year = int.Parse(date.Substring(0, 4));   // Substring создаёт новую строку
-int[] tail = numbers[2..];                     // диапазон массива создаёт новый массив
+int year = int.Parse(date.Substring(0, 4));  // Substring создаёт новую строку
+int[] tail = numbers[2..];                   // диапазон массива создаёт новый массив
 ```
 
 Каждая копия — выделение памяти и лишняя работа для сборщика мусора. В горячем коде — разборе запросов, логов, файлов — это заметно.
@@ -53,12 +53,12 @@ int[] tail = numbers[2..];                     // диапазон массив�
 
 ```csharp
 int[] numbers = [10, 20, 30, 40, 50];
-Span<int> all = numbers;                 // весь массив, без копирования
-Span<int> middle = numbers.AsSpan(1, 3); // элементы с индекса 1, три штуки: 20, 30, 40
-Span<int> tail = all[3..];               // срез среза: 40, 50 — тоже без копирования
+Span<int> all = numbers;                  // весь массив, без копирования
+Span<int> middle = numbers.AsSpan(1, 3);  // элементы с индекса 1, три штуки: 20, 30, 40
+Span<int> tail = all[3..];                // срез среза: 40, 50 — тоже без копирования
 
-middle[0] = 99;                          // меняет numbers[1]
-Console.WriteLine(numbers[1]);           // 99
+middle[0] = 99;                 // меняет numbers[1]
+Console.WriteLine(numbers[1]);  // 99
 ```
 
 ![Span — окно в массив](span-window.svg "Span хранит только начало и длину и смотрит на элементы исходного массива; изменения через Span видны в массиве, а диапазон массива создаёт копию")
@@ -69,9 +69,9 @@ Console.WriteLine(numbers[1]);           // 99
 
 ```csharp
 ReadOnlySpan<char> date = "2026-12-06";
-int year = int.Parse(date[..4]);      // "2026" — без новой строки
-int month = int.Parse(date[5..7]);    // "12"
-int day = int.Parse(date[8..]);       // "06"
+int year = int.Parse(date[..4]);    // "2026" — без новой строки
+int month = int.Parse(date[5..7]);  // "12"
+int day = int.Parse(date[8..]);     // "06"
 ```
 
 Многие методы стандартной библиотеки принимают `ReadOnlySpan<char>`: `int.Parse`, `double.TryParse`, `Guid.Parse`, сравнение `SequenceEqual`, `StartsWith`, `Trim`. Поэтому разбор текста можно делать вообще без промежуточных строк.
@@ -155,7 +155,7 @@ variants:
 `Span<T>` объявлен как **`ref struct`** — структура, которая может существовать **только на стеке**. Причина в том, что `Span` может указывать на память, которая сама живёт на стеке и исчезает при выходе из метода:
 
 ```csharp
-Span<byte> buffer = stackalloc byte[256];   // 256 байт прямо на стеке, без кучи
+Span<byte> buffer = stackalloc byte[256];  // 256 байт прямо на стеке, без кучи
 ```
 
 Если бы такой `Span` можно было сохранить в поле объекта, после выхода из метода он указывал бы на освобождённую память. Компилятор не даёт этого сделать. Поэтому `Span<T>` и `ReadOnlySpan<T>` **нельзя**:
@@ -169,10 +169,10 @@ Span<byte> buffer = stackalloc byte[256];   // 256 байт прямо на ст
 ```csharp
 public class Parser
 {
-    private Span<char> _buffer;        // ошибка компиляции: Span нельзя хранить в поле класса
+    private Span<char> _buffer;  // ошибка компиляции: Span нельзя хранить в поле класса
 }
 
-var spans = new List<Span<int>>();     // ошибка компиляции
+var spans = new List<Span<int>>();  // ошибка компиляции
 ```
 
 Зато `Span` можно принимать в параметрах, возвращать из методов (если он указывает не на локальный `stackalloc`) и передавать дальше — это его основное применение: **методы, которые работают с участком данных, не зная, откуда он**.
@@ -187,9 +187,9 @@ static int Sum(ReadOnlySpan<int> values)
 }
 
 int[] array = [1, 2, 3, 4];
-Sum(array);              // весь массив
-Sum(array.AsSpan(2));    // только хвост, без копии
-Sum([5, 6]);             // выражение коллекции
+Sum(array);            // весь массив
+Sum(array.AsSpan(2));  // только хвост, без копии
+Sum([5, 6]);           // выражение коллекции
 ```
 
 Метод с параметром `ReadOnlySpan<T>` принимает и массив, и часть массива, и память на стеке. Если метод только читает данные, `ReadOnlySpan<T>` удобнее `T[]`.
@@ -260,7 +260,7 @@ explain: |
 ```csharp
 public class Message
 {
-    public ReadOnlyMemory<byte> Body { get; }     // можно хранить в поле
+    public ReadOnlyMemory<byte> Body { get; }  // можно хранить в поле
 
     public Message(byte[] buffer, int start, int length) =>
         Body = buffer.AsMemory(start, length);
@@ -268,7 +268,7 @@ public class Message
 
 async Task SendAsync(ReadOnlyMemory<byte> data)
 {
-    await stream.WriteAsync(data);              // через await — можно
+    await stream.WriteAsync(data);  // через await — можно
 }
 ```
 
@@ -335,7 +335,7 @@ explain: |
 **`stackalloc` и `ArrayPool`.** Небольшой временный буфер можно выделить на стеке — `Span<byte> buf = stackalloc byte[128];` — память освободится при выходе из метода без участия сборщика. Стек маленький (обычно 1 МБ), поэтому так делают только для небольших буферов известного размера. Для больших — пул:
 
 ```csharp
-byte[] rented = ArrayPool<byte>.Shared.Rent(size);   // может вернуть массив больше size
+byte[] rented = ArrayPool<byte>.Shared.Rent(size);  // может вернуть массив больше size
 try
 {
     Span<byte> buffer = rented.AsSpan(0, size);
