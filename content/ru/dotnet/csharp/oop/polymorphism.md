@@ -257,7 +257,7 @@ variants:
       class Square : Shape
       {
       }
-    answer: 9
+    answer: [6, 9]
     explain: |
       `Square` не абстрактный, но не реализовал абстрактный метод `Area`. Нужно `public override double Area() => ...` или объявить `Square` абстрактным.
 ```
@@ -561,7 +561,7 @@ code: |
   {
       public override string Name() => "derived";
   }
-answer: 8
+answer: [3, 8]
 explain: |
   Переопределить можно только `virtual`, `abstract` или `override` метод. `Base.Name` — обычный метод.
 ```

@@ -27,7 +27,7 @@ code: |
 
       public void Deposit(decimal amount) => balance += amount;
   }
-answer: 3
+answer: [3, 7]
 explain: |
   У поля `balance` модификатор не указан, а по умолчанию члены класса `private`: доступны только внутри `Account`. Метод `Deposit` открыт, поэтому строка 2 компилируется.
 variants:
@@ -42,7 +42,7 @@ variants:
 
           void Deposit(decimal amount) => Balance += amount;
       }
-    answer: 2
+    answer: [2, 9]
     explain: |
       Модификатор у `Deposit` не указан, значит он `private`. Вызвать его снаружи класса нельзя.
 ```
@@ -226,7 +226,7 @@ variants:
               Limit = 20;
           }
       }
-    answer: 7
+    answer: [3, 7]
     explain: |
       `readonly` поле присваивается только в объявлении или конструкторе. В обычном методе — ошибка.
 ```
@@ -575,7 +575,7 @@ code: |
   class FileLogger : Logger
   {
   }
-answer: 6
+answer: [1, 6]
 explain: |
   От `sealed`-класса наследоваться нельзя. Создавать объекты `Logger` и вызывать его методы — можно.
 ```

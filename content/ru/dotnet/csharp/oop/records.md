@@ -424,7 +424,7 @@ code: |
   Console.WriteLine(p);
 
   record Person(string Name, int Age);
-answer: 3
+answer: [3, 6]
 explain: |
   Свойства позиционной записи — `init`: их задают только при создании. Чтобы получить запись с другим возрастом, пишут `p with { Age = 31 }`.
 ```

@@ -160,7 +160,7 @@ code: |
       public string Status { get; private set; } = "новый";
       public void Pay() => Status = "оплачен";
   }
-answer: 3
+answer: [3, 8]
 explain: |
   `set` у `Status` приватный: изменить свойство может только код класса `Order`, например метод `Pay`. Снаружи — только читать.
 variants:
@@ -174,7 +174,7 @@ variants:
           public int Id { get; }
           public Order(int id) => Id = id;
       }
-    answer: 3
+    answer: [3, 7]
     explain: |
       У `Id` есть только `get`: присвоить значение можно лишь в конструкторе.
 ```
@@ -193,7 +193,7 @@ code: |
       public int X { get; init; }
       public int Y { get; init; }
   }
-answer: 3
+answer: [3, 7]
 explain: |
   `init` разрешает присвоить значение только при создании объекта — в конструкторе или в фигурных скобках инициализатора. Потом свойство только для чтения.
 ```
@@ -582,7 +582,7 @@ code: |
   {
       public required string Email { get; init; }
   }
-answer: 1
+answer: [1, 6]
 explain: |
   `required` требует задать свойство при создании: `new User { Email = "..." }`. Без этого объект не создать.
 ```

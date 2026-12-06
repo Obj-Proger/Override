@@ -107,7 +107,7 @@ code: |
           _balance *= 1.05m;
       }
   }
-answer: 12
+answer: [3, 12]
 explain: |
   `private`-поле есть в объекте наследника, но доступно только коду класса `Account`. `protected`-поле `Owner` наследник видит. Чтобы дать наследникам менять баланс, поле делают `protected` или добавляют `protected`-метод.
 ```
@@ -161,7 +161,7 @@ code: |
       {
       }
   }
-answer: 9
+answer: [4, 9]
 explain: |
   У `Animal` нет конструктора без параметров, а конструктор `Cat` неявно пытается его вызвать. Нужно `public Cat() : base("Кот")`.
 variants:
@@ -175,7 +175,7 @@ variants:
       class Cat : Animal
       {
       }
-    answer: 7
+    answer: [4, 7]
     explain: |
       Компилятор добавляет классу `Cat` конструктор без параметров, который вызывает `Animal()`. Такого конструктора нет — ошибка на объявлении класса.
 ```
@@ -306,7 +306,7 @@ code: |
   {
       public double Radius { get; set; }
   }
-answer: 3
+answer: [1, 3]
 explain: |
   Переменная имеет тип `Shape`, а у `Shape` нет `Radius`. Объект — круг, но компилятор знает только тип переменной. Нужно `if (shape is Circle circle) ... circle.Radius`.
 ```

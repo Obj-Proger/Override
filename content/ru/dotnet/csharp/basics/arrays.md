@@ -121,7 +121,7 @@ code: |
   for (int i = 0; i <= scores.Length; i++)
       sum += scores[i];
   Console.WriteLine(sum);
-answer: 4
+answer: [3, 4]
 explain: |
   Условие `i <= scores.Length` пропускает `i = 3`, а последний индекс — 2. На чтении `scores[3]` программа бросит `IndexOutOfRangeException`. Нужно `i < scores.Length`.
 ```

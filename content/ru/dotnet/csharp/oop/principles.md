@@ -96,7 +96,7 @@ code: |
       public int Value { get; private set; }
       public void Increment() => Value++;
   }
-answer: 3
+answer: [3, 8]
 explain: |
   У свойства закрыт `set`: менять значение может только сам класс, например в `Increment`. Читать можно отовсюду, поэтому строка 4 в порядке.
 variants:
@@ -111,7 +111,7 @@ variants:
           public int Count { get; private set; }
           public void Add(string item) => Count++;
       }
-    answer: 4
+    answer: [4, 8]
     explain: |
       `Count` снаружи только читается. Изменять его может лишь код внутри `Order`.
 ```

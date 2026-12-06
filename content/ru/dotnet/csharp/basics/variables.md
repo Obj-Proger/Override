@@ -83,7 +83,7 @@ code: |
   int total;
   int bonus = 10;
   Console.WriteLine(total + bonus);
-answer: 3
+answer: [1, 3]
 explain: |
   Объявить `total` без значения можно, а прочитать — нет. Компилятор проверяет, что до чтения переменной ей присвоили значение, и останавливает сборку на строке, где её читают.
 variants:
@@ -92,7 +92,7 @@ variants:
       int discount;
       int total = price - discount;
       Console.WriteLine(total);
-    answer: 3
+    answer: [2, 3]
     explain: |
       `discount` объявлена без значения и читается в третьей строке. Компилятор требует присвоить переменной значение до чтения.
 ```
@@ -627,7 +627,7 @@ code: |
       int doubled = count * 2;
   }
   Console.WriteLine(doubled);
-answer: 6
+answer: [4, 6]
 explain: |
   `doubled` объявлена внутри блока `if` и существует только в нём. За закрывающей скобкой этого имени уже нет.
 ```

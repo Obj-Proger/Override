@@ -306,7 +306,7 @@ code: |
       Process(stream);
       stream.Dispose();
   }
-answer: 3
+answer: [3, 5]
 explain: |
   Если `Process` бросит исключение, до `stream.Dispose()` дело не дойдёт. Нужно `using var stream = File.OpenRead(path);` в строке 3 — тогда `Dispose` вызовется при любом выходе, а ручной вызов в строке 5 не нужен.
 ```

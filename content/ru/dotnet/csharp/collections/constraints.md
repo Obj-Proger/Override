@@ -23,7 +23,7 @@ code: |
   {
       return a.CompareTo(b) > 0 ? a : b;
   }
-answer: 5
+answer: [3, 5]
 explain: |
   Про произвольный `T` компилятор знает только то, что это `object`, а у `object` нет `CompareTo`. Нужно ограничение `where T : IComparable<T>` — тогда метод можно вызывать только с типами, которые умеют сравниваться.
 variants:
@@ -78,7 +78,7 @@ code: |
   T Max<T>(T x, T y) where T : IComparable<T> => x.CompareTo(y) > 0 ? x : y;
 
   class User { }
-answer: 2
+answer: [2, 7]
 explain: |
   `User` не реализует `IComparable<User>`, поэтому не подходит под ограничение. Компилятор отклоняет такой вызов.
 ```

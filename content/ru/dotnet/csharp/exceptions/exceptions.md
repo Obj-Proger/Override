@@ -137,7 +137,7 @@ code: |
   {
       Console.WriteLine("Нет файла");
   }
-answer: 10
+answer: [6, 10]
 explain: |
   `FileNotFoundException` — наследник `IOException`, поэтому его уже поймает `catch` выше, и второй `catch` недостижим. Компилятор запрещает такой порядок: частный тип нужно ставить раньше общего.
 variants:
@@ -155,6 +155,7 @@ variants:
       {
           Console.WriteLine("Деление на ноль");
       }
+    answer: [6, 10]
     explain: |
       `DivideByZeroException` — наследник `ArithmeticException`. Его уже поймает `catch` выше, второй `catch` никогда не сработает, и компилятор это запрещает. Частный тип ставят раньше общего.
 ```

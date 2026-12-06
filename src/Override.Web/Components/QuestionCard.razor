@@ -81,6 +81,10 @@
             break;
 
         case FindBugQuiz findBug:
+            @if (!_answered)
+            {
+                <p class="question-hint">Если ошибка видна в одной строке, а исправить её можно в другой, засчитывается любая из них.</p>
+            }
             <ol class="code-lines" aria-label="Строки кода">
                 @for (var i = 0; i < Lines.Count; i++)
                 {
@@ -196,6 +200,10 @@
             {
                 <span> Правильный ответ: <code>@answer</code></span>
             }
+            @if (Quiz is FindBugQuiz { Lines.Count: > 1 } bug)
+            {
+                <span> Засчитываются строки @LineList(bug.Lines).</span>
+            }
             @if (Quiz.Explain is not null)
             {
                 <div class="feedback-explain">@((MarkupString)Quiz.Explain)</div>
@@ -279,6 +287,12 @@
     private string StateClass => !_answered || HideFeedback ? "" : _correct ? "is-correct" : "is-wrong";
 
     /// <summary>The expected typed answer, shown after a wrong attempt. Other question types show it by marking.</summary>
+    private static string LineList(IReadOnlyList<int> lines)
+    {
+        var sorted = lines.Order().ToList();
+        return string.Join(", ", sorted.SkipLast(1)) + " и " + sorted[^1];
+    }
+
     private string? CorrectAnswer => Quiz switch
     {
         InputQuiz input => input.Answers[0],

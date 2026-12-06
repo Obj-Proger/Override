@@ -471,7 +471,7 @@ code: |
   int count = 3;
   double price = 19.99;
   decimal total = price * count;
-answer: 3
+answer: [2, 3]
 explain: |
   `price * count` — `double`, а `double` в `decimal` неявно не превращается. Нужно `(decimal)price * count` или хранить цену сразу в `decimal`.
 ```
