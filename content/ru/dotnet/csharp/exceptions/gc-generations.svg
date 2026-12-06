@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" role="img" aria-labelledby="t d">
+  <title id="t">Поколения сборщика мусора</title>
+  <desc id="d">Три области управляемой кучи слева направо: поколение 0 для новых объектов, собирается часто; поколение 1, собирается реже; поколение 2 для долгоживущих объектов, собирается редко. Стрелки показывают, что объект, переживший сборку, переходит в следующее поколение. Снизу отдельная куча больших объектов от 85 000 байт: такие объекты попадают туда сразу, и она собирается вместе с поколением 2.</desc>
+  <style>
+    .panel{fill:var(--fig-panel,#F3F2F7)}
+    .cell{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5}
+    .dead{fill:var(--fig-cell,#FFFFFF);stroke:var(--fig-line,#C9C9D1);stroke-width:1.5;stroke-dasharray:4 3}
+    .live{fill:var(--fig-accent-soft,#ECE8FF);stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .m{fill:var(--fig-muted,#5C5C66);font:13px Inter,system-ui,sans-serif}
+    .h{fill:var(--fig-text,#26262C);font:600 14px Inter,system-ui,sans-serif}
+    .arrow{fill:none;stroke:var(--fig-accent,#5B3FD9);stroke-width:2}
+    .dot{fill:var(--fig-accent,#5B3FD9)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" class="dot"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="20" width="200" height="150" rx="12" class="panel"/>
+  <text x="36" y="44" class="h">Поколение 0</text>
+  <text x="36" y="62" class="m">новые · часто</text>
+  <rect x="36" y="78" width="36" height="28" rx="6" class="dead"/>
+  <rect x="80" y="78" width="36" height="28" rx="6" class="live"/>
+  <rect x="124" y="78" width="36" height="28" rx="6" class="dead"/>
+  <rect x="168" y="78" width="36" height="28" rx="6" class="dead"/>
+  <rect x="36" y="114" width="36" height="28" rx="6" class="dead"/>
+  <rect x="80" y="114" width="36" height="28" rx="6" class="dead"/>
+  <rect x="124" y="114" width="36" height="28" rx="6" class="live"/>
+  <text x="36" y="162" class="m">почти всё — мусор</text>
+
+  <rect x="260" y="20" width="200" height="150" rx="12" class="panel"/>
+  <text x="276" y="44" class="h">Поколение 1</text>
+  <text x="276" y="62" class="m">пережили 1 сборку</text>
+  <rect x="276" y="78" width="36" height="28" rx="6" class="live"/>
+  <rect x="320" y="78" width="36" height="28" rx="6" class="dead"/>
+  <rect x="364" y="78" width="36" height="28" rx="6" class="live"/>
+  <text x="276" y="162" class="m">буфер</text>
+
+  <rect x="500" y="20" width="200" height="150" rx="12" class="panel"/>
+  <text x="516" y="44" class="h">Поколение 2</text>
+  <text x="516" y="62" class="m">долгоживущие · редко</text>
+  <rect x="516" y="78" width="36" height="28" rx="6" class="live"/>
+  <rect x="560" y="78" width="36" height="28" rx="6" class="live"/>
+  <rect x="604" y="78" width="36" height="28" rx="6" class="live"/>
+  <rect x="648" y="78" width="36" height="28" rx="6" class="live"/>
+  <rect x="516" y="114" width="36" height="28" rx="6" class="live"/>
+  <rect x="560" y="114" width="36" height="28" rx="6" class="dead"/>
+  <text x="516" y="162" class="m">кэши, настройки, сервисы</text>
+
+  <path d="M222 95 L 256 95" class="arrow" marker-end="url(#ah)"/>
+  <path d="M462 95 L 496 95" class="arrow" marker-end="url(#ah)"/>
+  <text x="200" y="196" class="m">→ пережил сборку своего поколения — переходит в следующее</text>
+
+  <rect x="20" y="212" width="680" height="84" rx="12" class="panel"/>
+  <text x="36" y="236" class="h">Куча больших объектов (LOH) · от 85 000 байт</text>
+  <text x="36" y="258" class="m">попадают сюда сразу · собираются вместе с поколением 2</text>
+  <text x="36" y="278" class="m">куча по умолчанию не сжимается</text>
+  <rect x="560" y="232" width="60" height="44" rx="6" class="live"/>
+  <rect x="628" y="232" width="60" height="44" rx="6" class="dead"/>
+
+  <rect x="20" y="310" width="14" height="10" rx="2" class="live"/>
+  <text x="40" y="320" class="m">живой</text>
+  <rect x="94" y="310" width="14" height="10" rx="2" class="dead"/>
+  <text x="114" y="320" class="m">мусор</text>
+</svg>
