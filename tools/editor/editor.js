@@ -13,7 +13,7 @@ import {
     syntaxHighlighting,
 } from "@codemirror/language";
 import { clike } from "@codemirror/legacy-modes/mode/clike";
-import { EditorState } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, keymap, lineNumbers } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 
@@ -21,7 +21,9 @@ const words = (text) => Object.fromEntries(text.split(" ").map((word) => [word, 
 
 // C# for the editor, colored the way Visual Studio does it as far as a tokenizer can tell: built-in types such as
 // int and object are keywords, control flow keywords have their own color, a name before "(" is a method, a name
-// declared after a type is a local, and a capitalized name that is not a member is a type.
+// declared after a type is a local. A capitalized name is a type only when it is one: declared in the code as a
+// class, struct, record, interface or enum, a known .NET type, or standing where a type stands; capitalized
+// properties and fields stay uncolored.
 // The site's build uses Roslyn for exact colors; the editor has no compiler at hand.
 const csharpBase = clike({
     name: "csharp",
@@ -37,7 +39,15 @@ const csharpBase = clike({
         "Action ArrayList Console Dictionary Exception Func HashSet IComparable IDisposable IEnumerable IEnumerator " +
         "IList List Math Nullable Queue Span Stack String StringBuilder Task TimeSpan DateTime Guid Array Enum Object " +
         "Int32 Int64 Boolean Char Double Decimal InvalidCastException InvalidOperationException ArgumentException " +
-        "ArgumentNullException NotImplementedException NotSupportedException KeyValuePair Lazy ValueTask"),
+        "ArgumentNullException NotImplementedException NotSupportedException KeyValuePair Lazy ValueTask " +
+        "Enumerable File Path Directory Convert Random Environment DateOnly TimeOnly DateTimeOffset Predicate " +
+        "Comparison IComparer IEqualityComparer IReadOnlyList IReadOnlyCollection IReadOnlyDictionary ICollection " +
+        "IDictionary ISet LinkedList SortedDictionary SortedSet PriorityQueue Memory ReadOnlySpan ReadOnlyMemory " +
+        "EventHandler EventArgs Tuple ValueTuple ArgumentOutOfRangeException FormatException IndexOutOfRangeException " +
+        "KeyNotFoundException NullReferenceException ObjectDisposedException OverflowException DivideByZeroException " +
+        "IOException FileNotFoundException IAsyncDisposable IAsyncEnumerable CancellationToken StringComparison " +
+        "StringComparer ArrayPool GC Interlocked Monitor Thread Volatile Regex Encoding Stream StreamReader " +
+        "StreamWriter MemoryStream FileStream HttpClient JsonSerializer Attribute Type"),
     blockKeywords: words("catch class do else finally for foreach if struct switch try while record interface enum namespace"),
     defKeywords: words("var"),
     atoms: words("true false null"),
@@ -76,57 +86,99 @@ const typePunctuation = /^[<>?\[\],]+$/;
 
 const callFollows = /^\s*(<[\w\s,<>]*>)?\s*\(/;
 
-// Locals and parameters are colored on every use, as in Visual Studio. The editor has no compiler, so it
-// remembers lower-case names declared after a type ("long sum", "object item", "ArrayList numbers") and colors
-// those names further on. Capitalized names after a type are fields and properties, which stay uncolored.
-function copyState(state) {
-    const copy = csharpBase.copyState ? csharpBase.copyState(state) : { ...state };
-    copy.locals = new Set(state.locals);
-    return copy;
+// Words after which a name is not being declared: "x is Point" and "Count switch { ... }" are not declarations.
+const notDeclared = /^(is|as|and|or|not|when|switch|with|in|on|equals|by|into|select|where|orderby|group|join|let)\b/;
+
+// What follows a name that stands where a type stands: generic arguments ("List<int>"), the end of generic
+// arguments ("Dictionary<string, Order>"), or a declared name after it, maybe nullable or an array ("Order? last").
+function standsAsType(rest) {
+    if (/^(<|>|,\s*[A-Z\w]|\[\])/.test(rest))
+        return true;
+
+    const declaration = /^\??(\[\])?\??\s+([A-Za-z_]\w*)/.exec(rest);
+    return declaration !== null && !notDeclared.test(declaration[2]);
 }
 
-const csharp = {
-    ...csharpBase,
-    startState(indentUnit) {
-        const state = csharpBase.startState(indentUnit);
-        state.locals = new Set();
-        state.afterType = false;
-        return state;
-    },
-    copyState,
-    token(stream, state) {
-        const style = csharpBase.token(stream, state);
-        const text = stream.current();
+// The classes, structs, records, interfaces and enums declared in the code, wherever they are in it: with
+// top-level statements the types are declared below the code that uses them.
+const declarationPattern = /\b(?:class|struct|record|interface|enum)\s+(?:class\s+|struct\s+)?([A-Z]\w*)/g;
 
-        // "builtin" already has a meaning in CodeMirror's legacy token names, so control keywords are
-        // returned under the name of their highlighting tag instead.
-        if (style === "builtin") {
+function declaredTypes(text) {
+    return [...new Set([...text.matchAll(declarationPattern)].map((m) => m[1]))].sort();
+}
+
+// Locals and parameters are colored on every use, as in Visual Studio. The editor has no compiler, so it
+// remembers lower-case names declared after a type ("long sum", "object item", "ArrayList numbers") and colors
+// those names further on. Capitalized names declared after a type are fields and properties, which stay uncolored.
+function csharpWith(declared) {
+    const declaredSet = new Set(declared);
+
+    return {
+        ...csharpBase,
+        startState(indentUnit) {
+            const state = csharpBase.startState(indentUnit);
+            state.locals = new Set();
+            state.members = new Set();
             state.afterType = false;
-            return "controlKeyword";
-        }
+            state.afterNew = false;
+            return state;
+        },
+        copyState(state) {
+            const copy = csharpBase.copyState ? csharpBase.copyState(state) : { ...state };
+            copy.locals = new Set(state.locals);
+            copy.members = new Set(state.members);
+            return copy;
+        },
+        token(stream, state) {
+            const style = csharpBase.token(stream, state);
+            const text = stream.current();
+            if (/^\s+$/.test(text))
+                return style;
 
-        if (style === "keyword") {
-            state.afterType = typeKeywords.has(text);
-            return style;
-        }
+            const afterNew = state.afterNew;
+            state.afterNew = style === "keyword" && text === "new";
 
-        if (style === "type") {
-            state.afterType = true;
-            return style;
-        }
-
-        if (style === "variable" || style === "def") {
-            const afterType = state.afterType;
-            const isMember = stream.string.charAt(stream.start - 1) === ".";
-            state.afterType = false;
-
-            if (stream.match(callFollows, false))
-                return "function";
-
-            if (!isMember && /^[A-Z]/.test(text)) {
-                state.afterType = true;
-                return "type";
+            // "builtin" already has a meaning in CodeMirror's legacy token names, so control keywords are
+            // returned under the name of their highlighting tag instead.
+            if (style === "builtin") {
+                state.afterType = false;
+                return "controlKeyword";
             }
+
+            if (style === "keyword") {
+                state.afterType = typeKeywords.has(text);
+                return style;
+            }
+
+            if (style === "type") {
+                state.afterType = true;
+                return style;
+            }
+
+            if (style === "variable" || style === "def") {
+                const afterType = state.afterType;
+                const isMember = stream.string.charAt(stream.start - 1) === ".";
+                const rest = stream.string.slice(stream.pos);
+                state.afterType = false;
+
+                if (!isMember && /^[A-Z]/.test(text)) {
+                    if (afterNew || declaredSet.has(text)
+                        || (!state.members.has(text) && (standsAsType(rest) || /^\./.test(rest)))) {
+                        state.afterType = true;
+                        return "type";
+                    }
+
+                    if (stream.match(callFollows, false))
+                        return "function";
+
+                    if (afterType)
+                        state.members.add(text);
+
+                    return "variable";
+                }
+
+                if (stream.match(callFollows, false))
+                    return "function";
 
             if (!isMember && /^[a-z_]/.test(text) && (afterType || state.locals.has(text))) {
                 state.locals.add(text);
@@ -136,20 +188,26 @@ const csharp = {
             return "variable";
         }
 
-        // Spaces keep the type in mind; other punctuation and operators end it, except inside a type.
-        if ((style == null || style === "operator") && (/^\s+$/.test(text) || typePunctuation.test(text)))
-            return style;
+            // Punctuation and operators end the type, except inside a type.
+            if ((style == null || style === "operator") && typePunctuation.test(text))
+                return style;
 
-        state.afterType = false;
-        return style;
-    },
-    // Own token names map to tags here. Legacy names such as "def" are mapped by CodeMirror itself,
-    // and their tags did not reach the colors below.
-    tokenTable: {
-        function: tags.function(tags.variableName),
-        local: tags.local(tags.variableName),
-    },
-};
+            state.afterType = false;
+            return style;
+        },
+        // Own token names map to tags here. Legacy names such as "def" are mapped by CodeMirror itself,
+        // and their tags did not reach the colors below.
+        tokenTable: {
+            function: tags.function(tags.variableName),
+            local: tags.local(tags.variableName),
+        },
+    };
+}
+
+/** C# colored with the types declared in the text; reconfigured when the declared types change. */
+function csharpLanguage(text) {
+    return StreamLanguage.define(csharpWith(declaredTypes(text)));
+}
 
 // Colors come from the site's CSS variables, so the editor follows the light and dark theme.
 const highlight = HighlightStyle.define([
@@ -280,6 +338,8 @@ function draftSaver(draftKey, baseline, tag) {
 /** Creates an editor inside host and returns its id for the other functions. */
 export function create(host, text, language, draftKey, baseline, tag) {
     let bar = null;
+    const syntax = new Compartment();
+    let declared = declaredTypes(text).join(",");
     const view = new EditorView({
         parent: host,
         state: EditorState.create({
@@ -296,7 +356,16 @@ export function create(host, text, language, draftKey, baseline, tag) {
                 indentUnit.of("    "),
                 EditorState.tabSize.of(4),
                 keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
-                language === "sql" ? sql({ dialect: PostgreSQL }) : StreamLanguage.define(csharp),
+                syntax.of(language === "sql" ? sql({ dialect: PostgreSQL }) : csharpLanguage(text)),
+                // A class declared or renamed while typing changes which names are types.
+                EditorView.updateListener.of((update) => {
+                    if (language === "sql" || !update.docChanged) return;
+                    const doc = update.state.doc.toString();
+                    const now = declaredTypes(doc).join(",");
+                    if (now === declared) return;
+                    declared = now;
+                    queueMicrotask(() => update.view.dispatch({ effects: syntax.reconfigure(csharpLanguage(doc)) }));
+                }),
                 syntaxHighlighting(highlight),
                 theme,
                 EditorView.contentAttributes.of({ "aria-label": "Редактор кода", spellcheck: "false" }),
