@@ -16,12 +16,12 @@ public sealed class TopicScheduleTests
     }
 
     [Fact]
-    public void FirstSuccessPlansACheckInAWeek()
+    public void FirstSuccessPlansACheckInThreeDays()
     {
         var state = TopicSchedule.StateOf([At(0, true)]);
 
         Assert.Equal(1, state.Level);
-        Assert.Equal(_start.AddDays(7), state.Due);
+        Assert.Equal(_start.AddDays(3), state.Due);
     }
 
     [Fact]
@@ -30,37 +30,37 @@ public sealed class TopicScheduleTests
         var state = TopicSchedule.StateOf([At(0, true), At(1, true)]);
 
         Assert.Equal(1, state.Level);
-        Assert.Equal(_start.AddDays(7), state.Due);
+        Assert.Equal(_start.AddDays(3), state.Due);
     }
 
     [Fact]
     public void DueSuccessesLengthenTheInterval()
     {
-        var state = TopicSchedule.StateOf([At(0, true), At(7, true), At(28, true)]);
+        var state = TopicSchedule.StateOf([At(0, true), At(3, true), At(10, true)]);
 
         Assert.Equal(3, state.Level);
-        Assert.Equal(_start.AddDays(28 + 60), state.Due);
+        Assert.Equal(_start.AddDays(10 + 14), state.Due);
     }
 
     [Fact]
     public void FailureStepsDownButNotBelowTheFirstLevel()
     {
-        var down = TopicSchedule.StateOf([At(0, true), At(7, true), At(10, false)]);
+        var down = TopicSchedule.StateOf([At(0, true), At(3, true), At(5, false)]);
         var bottom = TopicSchedule.StateOf([At(0, true), At(2, false)]);
 
         Assert.Equal(1, down.Level);
-        Assert.Equal(_start.AddDays(17), down.Due);
+        Assert.Equal(_start.AddDays(8), down.Due);
         Assert.Equal(1, bottom.Level);
     }
 
     [Fact]
-    public void LevelStopsAtHalfAYear()
+    public void LevelStopsAtAMonth()
     {
-        var events = Enumerable.Range(0, 10).Select(i => At(i * 200, true));
+        var events = Enumerable.Range(0, 10).Select(i => At(i * 40, true));
         var state = TopicSchedule.StateOf(events);
 
         Assert.Equal(TopicSchedule.MaxLevel, state.Level);
-        Assert.Equal(TimeSpan.FromDays(180), state.Due - state.Last);
+        Assert.Equal(TimeSpan.FromDays(30), state.Due - state.Last);
     }
 }
 

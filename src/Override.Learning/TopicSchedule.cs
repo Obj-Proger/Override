@@ -16,18 +16,19 @@ public sealed record TopicCheckState(int Level, DateTimeOffset? Last, DateTimeOf
 
 /// <summary>
 /// A finished topic is not reviewed question by question: now and then a few of its questions are asked as a
-/// check, after 1 week, 3 weeks, 2 months, 4 months and then every half a year. A check without mistakes moves
+/// check, after 3 days, a week, two weeks and then once a month: the site is used for weeks, not years, so all
+/// the checks of a topic fit into the first month after it. A check without mistakes moves
 /// the topic a level up; a mistake moves it a level down, and the wrong question is reviewed as an error.
 /// Like the question boxes, the state is computed from what happened, so only the events are stored.
 /// </summary>
 public static class TopicSchedule
 {
-    public const int MaxLevel = 5;
+    public const int MaxLevel = 4;
 
     /// <summary>Questions asked in one check of a topic.</summary>
     public const int CheckSize = 4;
 
-    private static readonly int[] _intervalDays = [7, 21, 60, 120, 180];
+    private static readonly int[] _intervalDays = [3, 7, 14, 30];
 
     public static TimeSpan IntervalOf(int level) => TimeSpan.FromDays(_intervalDays[Math.Clamp(level, 1, MaxLevel) - 1]);
 

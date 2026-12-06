@@ -23,7 +23,7 @@ public static class Strength
     }
 
     /// <summary>Strength of a finished topic right after a check at each level.</summary>
-    private static readonly double[] _levelStrength = [0.6, 0.75, 0.85, 0.95, 1.0];
+    private static readonly double[] _levelStrength = [0.6, 0.8, 0.9, 1.0];
 
     /// <summary>
     /// A finished topic: strength by its check level, fading when a check is overdue, and lowered by open errors,
