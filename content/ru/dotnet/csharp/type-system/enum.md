@@ -47,6 +47,10 @@ variants:
 **Перечисление** (`enum`) — тип с набором именованных констант. Вместо «магических чисел» в коде появляются имена:
 
 ```csharp
+OrderStatus status = OrderStatus.Paid;
+if (status == OrderStatus.Paid)
+    Console.WriteLine("можно отправлять");
+
 enum OrderStatus
 {
     New,        // 0
@@ -54,10 +58,6 @@ enum OrderStatus
     Shipped,    // 2
     Cancelled,  // 3
 }
-
-OrderStatus status = OrderStatus.Paid;
-if (status == OrderStatus.Paid)
-    Console.WriteLine("можно отправлять");
 ```
 
 Перечисление — **значимый тип**, внутри это обычное целое число. По умолчанию — `int`, но можно указать другой целый **базовый тип**:
@@ -164,16 +164,6 @@ variants:
 Иногда нужно хранить не одно значение, а набор: права доступа, дни недели, параметры. Для этого значения делают степенями двойки — каждое занимает свой бит — и помечают перечисление атрибутом **`[Flags]`**:
 
 ```csharp
-[Flags]
-enum Permissions
-{
-    None = 0,
-    Read = 1,    // 0001
-    Write = 2,   // 0010
-    Delete = 4,  // 0100
-    Admin = 8,   // 1000
-}
-
 Permissions p = Permissions.Read | Permissions.Write;  // объединить: 0011
 
 bool canWrite = (p & Permissions.Write) != 0;  // проверить бит
@@ -183,6 +173,16 @@ p &= ~Permissions.Write;  // снять бит
 p |= Permissions.Delete;  // добавить бит
 
 Console.WriteLine(p);  // Read, Delete
+
+[Flags]
+enum Permissions
+{
+    None = 0,
+    Read = 1,    // 0001
+    Write = 2,   // 0010
+    Delete = 4,  // 0100
+    Admin = 8,   // 1000
+}
 ```
 
 - `|` объединяет флаги, `&` проверяет, `& ~` снимает. Это побитовые операторы из темы про операторы.

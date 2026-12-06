@@ -340,14 +340,14 @@ explain: |
 **Пользовательские преобразования.** Свой тип может объявить, как превращаться в другой: `implicit operator` — неявно, `explicit operator` — только с приведением. Например, тип «метры» можно неявно превращать в `double` и явно — обратно. Неявными делают только преобразования без потерь и исключений.
 
 ```csharp
+Meters height = (Meters)1.8;
+double raw = height;  // неявно
+
 public readonly record struct Meters(double Value)
 {
     public static implicit operator double(Meters m) => m.Value;
     public static explicit operator Meters(double value) => new(value);
 }
-
-Meters height = (Meters)1.8;
-double raw = height;  // неявно
 ```
 
 **Приведение и упаковка.** Приведение значимого типа к `object` — это упаковка, а обратно — распаковка. У распаковки строгое правило: тип должен совпадать точно. Это следующая тема.

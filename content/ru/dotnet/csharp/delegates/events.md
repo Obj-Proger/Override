@@ -64,6 +64,11 @@ variants:
 Событие объявляют ключевым словом `event` перед полем-делегатом:
 
 ```csharp
+var order = new Order();
+order.Paid += amount => Console.WriteLine($"Чек на {amount}");  // подписка
+order.Paid += SendEmail;                                        // ещё один обработчик
+order.Pay(500);                                                 // вызовутся оба обработчика по порядку подписки
+
 public class Order
 {
     public event Action<decimal>? Paid;  // событие: обработчики получают сумму
@@ -74,11 +79,6 @@ public class Order
         Paid?.Invoke(amount);  // сообщить всем подписчикам
     }
 }
-
-var order = new Order();
-order.Paid += amount => Console.WriteLine($"Чек на {amount}");  // подписка
-order.Paid += SendEmail;                                        // ещё один обработчик
-order.Pay(500);                                                 // вызовутся оба обработчика по порядку подписки
 ```
 
 Внутри событие — тот же многоадресный делегат. Пока подписчиков нет, в нём `null`, поэтому вызывают через `?.Invoke`.
