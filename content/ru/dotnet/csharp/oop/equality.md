@@ -304,9 +304,9 @@ code: |
   class Money
   {
       public decimal Amount { get; init; }
-      public override string ToString() => $"{Amount} ₽";
+      public override string ToString() => $"{Amount} RUB";
   }
-answer: "Итого: 100 ₽"
+answer: "Итого: 100 RUB"
 explain: |
   Интерполяция вызывает `ToString`, а он переопределён.
 variants:
