@@ -368,6 +368,8 @@ export function create(host, text, language, draftKey, baseline, tag) {
                 }),
                 syntaxHighlighting(highlight),
                 theme,
+                // Long lines wrap so the editor never scrolls sideways on a phone.
+                EditorView.lineWrapping,
                 EditorView.contentAttributes.of({ "aria-label": "Редактор кода", spellcheck: "false" }),
                 // The cursor line stays above the symbol keys when the editor scrolls to it.
                 EditorView.scrollMargins.of(() => ({ bottom: bar ? 60 : 0 })),

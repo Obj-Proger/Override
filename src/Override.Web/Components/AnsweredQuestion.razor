@@ -30,9 +30,9 @@
             {
                 var index = i;
                 <li>
-                    <div class="option @Mark(multi.Answers.Contains(index), Picked.Contains(index))">
+                    <div class="option @Mark(multi.Answers.Contains(index), Picked.Contains(index), missable: true)">
                         <span class="option-text">@((MarkupString)multi.Options[index])</span>
-                        @Badge(multi.Answers.Contains(index), Picked.Contains(index))
+                        @Badge(multi.Answers.Contains(index), Picked.Contains(index), missable: true)
                     </div>
                 </li>
             }
@@ -131,12 +131,14 @@
         builder.CloseElement();
     };
 
-    private static string Mark(bool isRight, bool isPicked) =>
-        isRight ? "is-right" : isPicked ? "is-mistake" : "is-dimmed";
+    /// <summary>A correct option the user skipped in a multi question looks different from the ones they picked.</summary>
+    private string Mark(bool isRight, bool isPicked, bool missable = false) =>
+        isRight ? (missable && !isPicked && Result is not null ? "is-right is-missed" : "is-right") : isPicked ? "is-mistake" : "is-dimmed";
 
-    private static RenderFragment? Badge(bool isRight, bool isPicked) => (isRight, isPicked) switch
+    private RenderFragment? Badge(bool isRight, bool isPicked, bool missable = false) => (isRight, isPicked) switch
     {
         (true, true) => Tag("ваш ответ, верно"),
+        (true, false) when missable && Result is not null => Tag("не выбран, а нужно было"),
         (true, false) => Tag("правильный ответ"),
         (false, true) => Tag("ваш ответ"),
         _ => null,

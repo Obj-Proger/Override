@@ -43,7 +43,7 @@
                 @foreach (var index in _optionOrder)
                 {
                     <li>
-                        <label class="option @OptionClass(index, multi.Answers.Contains(index), _selected.Contains(index))">
+                        <label class="option @OptionClass(index, multi.Answers.Contains(index), _selected.Contains(index), missable: true)">
                             <input type="checkbox"
                                    checked="@_selected.Contains(index)"
                                    disabled="@_answered"
@@ -424,13 +424,13 @@
     }
 
     /// <summary>Marks options after the answer: the right one, and the user's pick if it was wrong.</summary>
-    private string OptionClass(int option, bool isRight, bool isPicked)
+    private string OptionClass(int option, bool isRight, bool isPicked, bool missable = false)
     {
         if (!_answered || HideFeedback)
             return isPicked ? "is-picked" : "";
 
         if (isRight)
-            return "is-right";
+            return isPicked || !missable ? "is-right" : "is-right is-missed";
 
         return isPicked ? "is-mistake" : "is-dimmed";
     }

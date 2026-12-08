@@ -668,6 +668,7 @@ h1[tabindex="-1"]:focus {
 
 .lesson-nav {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 12px;
     margin-top: 44px;
@@ -682,8 +683,11 @@ h1[tabindex="-1"]:focus {
 .button-primary {
     display: inline-flex;
     align-items: center;
-    height: 48px;
-    padding: 0 22px;
+    justify-content: center;
+    min-height: 48px;
+    padding: 8px 22px;
+    line-height: 1.25;
+    text-align: center;
     border-radius: 10px;
     font: 600 15px var(--font);
     text-decoration: none;
@@ -981,6 +985,12 @@ th {
 
 .option.is-dimmed {
     opacity: 0.6;
+}
+
+.option.is-missed,
+.code-line.is-missed {
+    border-style: dashed;
+    background: transparent;
 }
 
 .option:disabled {
