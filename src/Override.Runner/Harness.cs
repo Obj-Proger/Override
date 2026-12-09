@@ -136,6 +136,26 @@ internal static class Harness
                 throw new __OverrideAssertException($"ожидалось исключение {typeof(TException).Name}, но его не было");
             }
 
+            public static async System.Threading.Tasks.Task<TException> ThrowsAsync<TException>(System.Func<System.Threading.Tasks.Task> action)
+                where TException : System.Exception
+            {
+                try
+                {
+                    await action();
+                }
+                catch (TException exception)
+                {
+                    return exception;
+                }
+                catch (System.Exception exception) when (exception is not __OverrideLimitException)
+                {
+                    throw new __OverrideAssertException(
+                        $"ожидалось исключение {typeof(TException).Name}, получено {exception.GetType().Name}");
+                }
+
+                throw new __OverrideAssertException($"ожидалось исключение {typeof(TException).Name}, но его не было");
+            }
+
             private static bool Same<T>(T expected, T actual)
             {
                 if (expected is IEnumerable left && actual is IEnumerable right && expected is not string)

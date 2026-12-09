@@ -51,7 +51,7 @@ internal sealed class GuardRewriter : CSharpSyntaxRewriter
     public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
     {
         var visited = (MethodDeclarationSyntax)base.VisitMethodDeclaration(node)!;
-        var body = BodyOf(visited.Body, visited.ExpressionBody, IsVoid(visited.ReturnType));
+        var body = BodyOf(visited.Body, visited.ExpressionBody, ReturnsNothing(visited.Modifiers, visited.ReturnType));
         return body is null
             ? visited
             : visited.WithBody(Guarded(body)).WithExpressionBody(null).WithSemicolonToken(default);
@@ -60,7 +60,7 @@ internal sealed class GuardRewriter : CSharpSyntaxRewriter
     public override SyntaxNode? VisitLocalFunctionStatement(LocalFunctionStatementSyntax node)
     {
         var visited = (LocalFunctionStatementSyntax)base.VisitLocalFunctionStatement(node)!;
-        var body = BodyOf(visited.Body, visited.ExpressionBody, IsVoid(visited.ReturnType));
+        var body = BodyOf(visited.Body, visited.ExpressionBody, ReturnsNothing(visited.Modifiers, visited.ReturnType));
         return body is null
             ? visited
             : visited.WithBody(Guarded(body)).WithExpressionBody(null).WithSemicolonToken(default);
@@ -102,8 +102,17 @@ internal sealed class GuardRewriter : CSharpSyntaxRewriter
     private static BlockSyntax WithTick(StatementSyntax body) =>
         body is BlockSyntax block ? block.WithStatements(block.Statements.Insert(0, _tick)) : SyntaxFactory.Block(_tick, body);
 
-    private static bool IsVoid(TypeSyntax type) =>
-        type is PredefinedTypeSyntax predefined && predefined.Keyword.IsKind(SyntaxKind.VoidKeyword);
+    /// <summary>A void method, and an async method returning a plain Task or ValueTask, has no value to return.</summary>
+    private static bool ReturnsNothing(SyntaxTokenList modifiers, TypeSyntax type) =>
+        type is PredefinedTypeSyntax predefined && predefined.Keyword.IsKind(SyntaxKind.VoidKeyword)
+        || modifiers.Any(SyntaxKind.AsyncKeyword) && LastName(type) is "Task" or "ValueTask";
+
+    private static string? LastName(TypeSyntax type) => type switch
+    {
+        IdentifierNameSyntax name => name.Identifier.ValueText,
+        QualifiedNameSyntax qualified => qualified.Right is IdentifierNameSyntax right ? right.Identifier.ValueText : null,
+        _ => null,
+    };
 
     /// <summary>The body as a block; an expression body becomes a return, a statement or a throw.</summary>
     private static BlockSyntax? BodyOf(BlockSyntax? body, ArrowExpressionClauseSyntax? arrow, bool isVoid)

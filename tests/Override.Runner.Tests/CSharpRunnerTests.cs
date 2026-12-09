@@ -138,4 +138,24 @@ public sealed class CSharpRunnerTests
 
         Assert.Equal(RunStatus.Passed, result.Status);
     }
+
+    [Fact]
+    public async Task ChecksExpectedExceptionsOfTasks()
+    {
+        var result = await _runner.RunTestsAsync(
+            "public static class Loader { public static async Task Load() { await Task.Yield(); throw new TimeoutException(); } }",
+            "await Assert.ThrowsAsync<TimeoutException>(() => Loader.Load());");
+
+        Assert.Equal(RunStatus.Passed, result.Status);
+    }
+
+    [Fact]
+    public async Task FailsWhenATaskDoesNotThrow()
+    {
+        var result = await _runner.RunTestsAsync(
+            "public static class Loader { public static async Task Load() => await Task.Yield(); }",
+            "await Assert.ThrowsAsync<TimeoutException>(() => Loader.Load());");
+
+        Assert.Equal(RunStatus.Failed, result.Status);
+    }
 }
