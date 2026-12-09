@@ -18,7 +18,11 @@ namespace Override.Content.Model;
 [JsonDerivedType(typeof(ParsonsQuiz), "parsons")]
 [JsonDerivedType(typeof(CodeQuiz), "code")]
 [JsonDerivedType(typeof(SqlQuiz), "sql")]
-public abstract record Quiz(string Id, Level? Level, string Prompt, string? Code, string? Explain);
+public abstract record Quiz(string Id, Level? Level, string Prompt, string? Code, string? Explain)
+{
+    /// <summary>Language of <see cref="Code"/> for highlighting, set by <c>lang</c>; null means the default of the type.</summary>
+    public string? CodeLanguage { get; init; }
+}
 
 /// <summary>Pick one option.</summary>
 public sealed record ChoiceQuiz(

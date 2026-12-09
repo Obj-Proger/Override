@@ -54,7 +54,7 @@ internal static class TopicRenderer
     private static QuestionBlock RenderQuestion(Quiz quiz, Level? level) =>
         new(level, RenderQuiz(quiz), RenderCode(quiz), RenderLines(quiz), RenderSolution(quiz));
 
-    /// <summary>Code shown with a question: SQL for SQL tasks, the task language for code tasks, otherwise C#.</summary>
+    /// <summary>Code shown with a question: SQL for SQL tasks, the task language for code tasks, otherwise <c>lang</c> or C#.</summary>
     private static string? RenderCode(Quiz quiz)
     {
         if (quiz.Code is null)
@@ -64,7 +64,7 @@ internal static class TopicRenderer
         {
             SqlQuiz => CodeHighlighter.Sql,
             CodeQuiz code => code.Language,
-            _ => CodeHighlighter.CSharp,
+            _ => quiz.CodeLanguage ?? CodeHighlighter.CSharp,
         };
 
         return CodeHighlighter.Block(quiz.Code, language);
@@ -81,12 +81,12 @@ internal static class TopicRenderer
     private static List<string>? RenderLines(Quiz quiz) => quiz switch
     {
         FindBugQuiz { Code: { } code } => CodeHighlighter
-            .Highlight(code.TrimEnd('\n'), CodeHighlighter.CSharp)
+            .Highlight(code.TrimEnd('\n'), quiz.CodeLanguage ?? CodeHighlighter.CSharp)
             .Split('\n')
             .ToList(),
         ParsonsQuiz parsons => parsons.Lines
             .Concat(parsons.Distractors)
-            .Select(line => CodeHighlighter.Highlight(line, CodeHighlighter.CSharp))
+            .Select(line => CodeHighlighter.Highlight(line, quiz.CodeLanguage ?? CodeHighlighter.CSharp))
             .ToList(),
         _ => null,
     };

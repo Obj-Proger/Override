@@ -24,6 +24,9 @@ internal static class QuizReader
 
     private static readonly string[] _languages = ["csharp"];
 
+    /// <summary>Languages that <c>lang</c> may name for the code of a question that is not a code task.</summary>
+    private static readonly string[] _codeLanguages = ["csharp", "sql"];
+
     public static Quiz? Read(string yaml, string file, int firstLine, ICollection<ContentDiagnostic> diagnostics) =>
         ReadWithVariants(yaml, file, firstLine, diagnostics)?.Quiz;
 
@@ -125,7 +128,7 @@ internal static class QuizReader
 
         foreach (var (field, isSet) in SetFields(d))
         {
-            if (isSet && !allowed.Contains(field))
+            if (isSet && !allowed.Contains(field) && field != "lang")
                 Error($"'{field}' is not used by type '{d.Type}'.");
         }
 
@@ -151,6 +154,14 @@ internal static class QuizReader
             "sql" => Sql(),
             _ => null,
         };
+
+        if (quiz is not null and not CodeQuiz && d.Lang is not null)
+        {
+            if (d.Type == "sql" || !_codeLanguages.Contains(d.Lang))
+                Error($"'lang' sets the language of 'code': {string.Join(", ", _codeLanguages)}; a SQL task needs none.");
+            else
+                quiz = quiz with { CodeLanguage = d.Lang };
+        }
 
         return diagnostics.Count == errorsBefore ? quiz : null;
 
