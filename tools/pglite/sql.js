@@ -54,10 +54,11 @@ export async function run(setup, query) {
             if (setup)
                 await tx.exec(setup);
 
-            const results = await tx.exec(query);
+            // Rows as arrays: two columns with the same name (e.name, m.name) would collide in an object.
+            const results = await tx.exec(query, { rowMode: "array" });
             const last = results.length > 0 ? results[results.length - 1] : { fields: [], rows: [] };
             const columns = last.fields.map((field) => field.name);
-            const rows = last.rows.map((row) => columns.map((column) => show(row[column])));
+            const rows = last.rows.map((row) => row.map(show));
             throw new Rollback({ ok: true, error: null, columns, rows });
         });
     } catch (error) {
