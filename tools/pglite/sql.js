@@ -14,12 +14,16 @@ class Rollback extends Error {
 
 let database;
 
+// Dates and times stay as PostgreSQL prints them ("2026-01-05"), not as JavaScript dates in UTC.
+const asText = (value) => value;
+const parsers = { 1082: asText, 1083: asText, 1114: asText, 1184: asText, 1266: asText };
+
 // The file system image is passed in when it was copied as pglite-fs.bin; otherwise PGlite loads its
 // files by itself from next to this module.
 function open() {
     database ??= (async () => {
         const image = await fetch(new URL("./pglite-fs.bin", import.meta.url));
-        return image.ok ? PGlite.create({ fsBundle: await image.blob() }) : PGlite.create();
+        return image.ok ? PGlite.create({ fsBundle: await image.blob(), parsers }) : PGlite.create({ parsers });
     })().catch((error) => {
         database = undefined;
         throw error;
