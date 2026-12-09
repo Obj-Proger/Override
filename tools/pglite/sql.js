@@ -46,6 +46,38 @@ function show(value) {
     return String(value);
 }
 
+// What a run can leave behind if the query ends the surrounding transaction itself (COMMIT, or ROLLBACK
+// followed by more statements): objects outside the system schemas, and settings changed in the session.
+const leftovers = `
+    SELECT n.nspname
+    FROM pg_namespace n
+    WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+      AND n.nspname NOT LIKE 'pg\\_%'
+      AND (n.nspname <> 'public'
+           OR EXISTS (SELECT 1 FROM pg_class c WHERE c.relnamespace = n.oid)
+           OR EXISTS (SELECT 1 FROM pg_type t WHERE t.typnamespace = n.oid)
+           OR EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = n.oid))`;
+
+const changedSettings = "SELECT 1 FROM pg_settings WHERE source = 'session'";
+
+/** Brings the database back to empty, so the next run's setup does not meet the tables of this one. */
+async function clean(db) {
+    // Closes a transaction the query may have opened and left; outside a transaction it is only a warning.
+    await db.exec("ROLLBACK");
+
+    const schemas = await db.query(leftovers, [], { rowMode: "array" });
+    const settings = await db.query(changedSettings);
+    if (schemas.rows.length === 0 && settings.rows.length === 0)
+        return;
+
+    for (const [name] of schemas.rows)
+        await db.exec(`DROP SCHEMA "${name.replaceAll('"', '""')}" CASCADE`);
+
+    await db.exec("CREATE SCHEMA IF NOT EXISTS public");
+    // Drops temporary tables and resets settings; it cannot run inside a transaction, so on its own.
+    await db.exec("DISCARD ALL");
+}
+
 /**
  * Runs the setup and then the query, and returns the result of the last statement of the query:
  * { ok: true, columns, rows } with rows as arrays of text, or { ok: false, error }.
@@ -53,6 +85,14 @@ function show(value) {
 export async function run(setup, query) {
     const db = await open();
 
+    try {
+        return await attempt(db, setup, query);
+    } finally {
+        await clean(db).catch(() => {});
+    }
+}
+
+async function attempt(db, setup, query) {
     try {
         await db.transaction(async (tx) => {
             if (setup)
