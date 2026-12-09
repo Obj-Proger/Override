@@ -59,6 +59,16 @@ public sealed class CodeHighlighterTests
     }
 
     [Fact]
+    public void KeepsGenericTypeNamesOutsideBackticksAsText()
+    {
+        var block = MarkdownRenderer.Block("Метод возвращает Task<int>, а не List<T>.");
+        var inline = MarkdownRenderer.Inline("Чем таблица похожа на List<T>?");
+
+        Assert.Contains("Task&lt;int&gt;, а не List&lt;T&gt;", block, StringComparison.Ordinal);
+        Assert.Contains("List&lt;T&gt;?", inline, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ColorsEscapeSequences()
     {
         var html = CodeHighlighter.Highlight("char c = '\\n';\nstring s = \"a\\tb\";\nstring v = @\"a\\tb\";", "csharp");

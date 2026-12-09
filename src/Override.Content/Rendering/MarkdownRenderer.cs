@@ -16,6 +16,8 @@ internal static partial class MarkdownRenderer
         .UsePipeTables()
         // Only ~~strikethrough~~: superscript and subscript would turn 2^k and ~7 in plain text into markup.
         .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough)
+        // Text like List<T> or Task<int> outside backticks is a type name, not an HTML tag: show it as written.
+        .DisableHtml()
         .Build();
 
     [GeneratedRegex("<table>.*?</table>", RegexOptions.Singleline)]
