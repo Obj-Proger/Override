@@ -41,7 +41,7 @@ internal static class TopicRenderer
         {
             MarkdownBlock markdown => new HtmlBlock(
                 markdown.Level,
-                MarkdownRenderer.Block(FigureInliner.Inline(markdown.Markdown, source.FilePath, markdown.Line, diagnostics))),
+                FigureInliner.Render(markdown.Markdown, source.FilePath, markdown.Line, diagnostics)),
             QuizBlock quiz => RenderQuestion(quiz.Quiz, quiz.Level) with
             {
                 Variants = quiz.Variants?.Select(variant => RenderQuestion(variant, quiz.Level)).ToList(),

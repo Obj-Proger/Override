@@ -43,8 +43,38 @@ internal static partial class FigureInliner
     [GeneratedRegex("(?<selectors>[^{}]+)\\{(?<body>[^{}]*)\\}")]
     private static partial Regex StyleRule();
 
-    public static string Inline(
+    /// <summary>
+    /// Renders Markdown with its figures. Raw HTML is disabled in Markdown, so each figure line becomes
+    /// a placeholder paragraph, and the figure HTML takes its place after rendering.
+    /// </summary>
+    public static string Render(
         string markdown, string topicFile, int firstLine, ICollection<ContentDiagnostic> diagnostics)
+    {
+        var figures = new List<string>();
+        var token = "figure" + Guid.NewGuid().ToString("N");
+        var withPlaceholders = Inline(markdown, topicFile, firstLine, diagnostics, figure =>
+        {
+            figures.Add(figure);
+            return $"\n{token}x{figures.Count - 1}\n";
+        });
+
+        var html = MarkdownRenderer.Block(withPlaceholders);
+        for (var i = 0; i < figures.Count; i++)
+            html = html.Replace($"<p>{token}x{i}</p>", figures[i], StringComparison.Ordinal);
+
+        return html;
+    }
+
+    public static string Inline(
+        string markdown, string topicFile, int firstLine, ICollection<ContentDiagnostic> diagnostics) =>
+        Inline(markdown, topicFile, firstLine, diagnostics, figure => figure);
+
+    private static string Inline(
+        string markdown,
+        string topicFile,
+        int firstLine,
+        ICollection<ContentDiagnostic> diagnostics,
+        Func<string, string> place)
     {
         var lines = markdown.Split('\n');
         var directory = Path.GetDirectoryName(topicFile) ?? "";
@@ -72,7 +102,7 @@ internal static partial class FigureInliner
 
             var svg = Scope(File.ReadAllText(path), Path.GetFileNameWithoutExtension(file), Error);
             if (svg is not null)
-                result.Append(Figure(svg, match.Groups["alt"].Value, match.Groups["caption"].Value)).Append('\n');
+                result.Append(place(Figure(svg, match.Groups["alt"].Value, match.Groups["caption"].Value))).Append('\n');
         }
 
         return result.ToString().TrimEnd('\n');

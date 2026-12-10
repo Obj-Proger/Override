@@ -43,6 +43,21 @@ public sealed class FigureInlinerTests
     }
 
     [Fact]
+    public void RenderedFigureIsHtmlWhileTextHtmlStaysEscaped()
+    {
+        using var content = new TempContent().Write("pic.svg", Svg);
+        var diagnostics = new List<ContentDiagnostic>();
+
+        var html = FigureInliner.Render(
+            "Before List<T>.\n![Alt text](pic.svg \"Caption\")\nAfter.", content.PathOf("topic.md"), 10, diagnostics);
+
+        Assert.Empty(diagnostics);
+        Assert.StartsWith("<p>Before List&lt;T&gt;.</p>\n<figure class=\"figure\" aria-label=\"Alt text\">\n<svg class=\"fig-pic\"", html, StringComparison.Ordinal);
+        Assert.EndsWith("</figure>\n<p>After.</p>", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("&lt;svg", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MissingFigureIsError()
     {
         using var content = new TempContent();
