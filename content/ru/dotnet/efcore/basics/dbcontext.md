@@ -1,0 +1,772 @@
+---
+id: efcore.basics.dbcontext
+title: DbContext и модель
+level: junior
+tracks: [backend, fullstack]
+minutes: 40
+order: 1
+requires: [aspnet.basics.host-di, csharp.delegates.linq-operators]
+quickCheck: [dbcontext-lifetime-ef, key-convention, fluent-vs-annotations, one-to-many]
+testMinutes: 6
+---
+
+::::warmup
+
+```quiz
+id: warmup-orm
+type: choice
+prompt: Зачем нужна ORM вроде Entity Framework Core, если можно писать SQL вручную?
+options:
+  - "Она отображает таблицы на классы: запросы пишутся на LINQ, а строки превращаются в объекты и обратно без ручного кода"
+  - "Без ORM C# не умеет подключаться к базе"
+  - "ORM всегда генерирует более быстрый SQL, чем человек"
+  - "ORM избавляет от необходимости знать SQL"
+answer: 0
+explain: |
+  ORM (object-relational mapping) убирает рутину: открыть соединение, собрать команду, прочитать строки, разложить по свойствам. SQL знать всё равно нужно — чтобы понимать, что она генерирует, и писать сложные запросы руками.
+```
+
+::::
+
+::::part DbContext и DbSet
+
+### Что делает EF Core
+
+Entity Framework Core — ORM для .NET. Вы описываете классы-**сущности** (entities), а EF Core:
+
+- строит по ним **модель** — какие таблицы, столбцы, ключи и связи;
+- переводит LINQ-запросы в SQL;
+- превращает строки результата в объекты (материализация);
+- отслеживает изменения объектов и при `SaveChanges` генерирует `INSERT`, `UPDATE`, `DELETE`.
+
+С PostgreSQL работает **провайдер** Npgsql (`Npgsql.EntityFrameworkCore.PostgreSQL`).
+
+### Контекст
+
+Точка входа — свой класс, унаследованный от `DbContext`:
+
+```csharp
+public class Order
+{
+    public int Id { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public decimal Total { get; set; }
+    public int CustomerId { get; set; }
+    public Customer Customer { get; set; } = null!;
+}
+
+public class Customer
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public List<Order> Orders { get; set; } = new();
+}
+
+public class ShopContext(DbContextOptions<ShopContext> options) : DbContext(options)
+{
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<Customer> Customers => Set<Customer>();
+}
+```
+
+`DbSet<T>` — точка запросов к таблице: `db.Orders.Where(o => o.Total > 100)`.
+
+### Регистрация
+
+```csharp
+builder.Services.AddDbContext<ShopContext>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Shop")));
+```
+
+`AddDbContext` регистрирует контекст как **scoped**: один экземпляр на HTTP-запрос.
+
+### Контекст — короткоживущий
+
+`DbContext` — это **единица работы** (unit of work): загрузили данные, поменяли, сохранили, выбросили. Он:
+
+- **не потокобезопасен** — два параллельных запроса через один контекст дают исключение;
+- **копит отслеживаемые объекты** — долгоживущий контекст разрастается и тормозит;
+- держит соединение только на время запроса к базе (соединения берутся из пула Npgsql).
+
+Поэтому контекст не делают singleton и не хранят в статическом поле.
+
+```quiz
+id: dbcontext-lifetime-ef
+type: choice
+prompt: С каким временем жизни AddDbContext регистрирует контекст и почему?
+options:
+  - "Scoped: одна единица работы на запрос, контекст не потокобезопасен и копит отслеживаемые объекты"
+  - "Singleton: так экономятся соединения с базой"
+  - "Transient: каждому сервису свой контекст"
+  - "Static: контекст создаётся один раз при старте"
+answer: 0
+explain: |
+  Соединения экономит пул Npgsql, а не долгоживущий контекст. Scoped даёт всем сервисам одного запроса общий контекст, чтобы их изменения сохранились одним `SaveChanges`.
+variants:
+  - prompt: "Два обработчика одного запроса одновременно запускают await db.Orders.ToListAsync() и await db.Customers.ToListAsync() через Task.WhenAll на одном контексте. Что произойдёт?"
+    options:
+      - "Исключение InvalidOperationException: второй запрос начался до завершения первого — контекст не потокобезопасен"
+      - "Запросы выполнятся параллельно и быстрее"
+      - "Запросы автоматически выполнятся по очереди"
+      - "Второй запрос вернёт пустой список"
+    explain: |
+      Один контекст — одна операция за раз. Для параллельных запросов нужны разные контексты (например, через `IDbContextFactory`).
+```
+
+```quiz
+id: dbset-role
+type: choice
+prompt: Что такое DbSet<Order> в контексте?
+options:
+  - "Точка входа для запросов к таблице заказов и добавления новых заказов"
+  - "Копия всей таблицы заказов в памяти"
+  - "Соединение с базой данных"
+  - "Список уже загруженных заказов"
+answer: 0
+explain: |
+  `DbSet<T>` реализует `IQueryable<T>`: запрос к нему превращается в SQL и выполняется только при перечислении. Данные в памяти он не хранит.
+```
+
+::::
+
+::::part Модель и конвенции
+
+### Конвенции
+
+EF Core строит модель по **конвенциям** — правилам по умолчанию:
+
+| Что | Конвенция |
+|---|---|
+| Таблица | имя свойства `DbSet` (`Orders`), иначе имя класса |
+| Первичный ключ | свойство `Id` или `<Класс>Id` (`OrderId`) |
+| Генерация ключа | целочисленный ключ — `GENERATED BY DEFAULT AS IDENTITY` в PostgreSQL |
+| NULL | ссылочный тип с `?` и `Nullable<T>` — NULL; остальное — NOT NULL (при включённых nullable reference types) |
+| Внешний ключ | `<Навигация><Ключ>` или `<Сущность><Ключ>`: `CustomerId` |
+| Строка | `text` без ограничения длины |
+| `decimal` | `numeric` |
+| `DateTime` | `timestamp with time zone` (Npgsql требует `Kind = Utc`) |
+
+Если класс подходит под конвенции, никакой настройки не нужно.
+
+### Имена в PostgreSQL
+
+По умолчанию EF Core создаёт таблицы и столбцы с именами как в C#: `"Orders"`, `"CustomerId"`. В PostgreSQL такие имена приходится писать в кавычках — иначе `SELECT * FROM Orders` ищет таблицу `orders`. Обычно подключают пакет `EFCore.NamingConventions`:
+
+```csharp
+o.UseNpgsql(cs).UseSnakeCaseNamingConvention();  // orders, customer_id, created_at
+```
+
+### Аннотации и Fluent API
+
+Когда конвенций мало, модель настраивают двумя способами.
+
+**Атрибуты** (data annotations) — прямо на классе:
+
+```csharp
+public class Product
+{
+    public int Id { get; set; }
+    [MaxLength(200)] public string Title { get; set; } = "";
+    [Column(TypeName = "numeric(10,2)")] public decimal Price { get; set; }
+}
+```
+
+**Fluent API** — в `OnModelCreating`, обычно разнесённый по классам конфигурации:
+
+```csharp
+public class ProductConfig : IEntityTypeConfiguration<Product>
+{
+    public void Configure(EntityTypeBuilder<Product> b)
+    {
+        b.Property(p => p.Title).HasMaxLength(200);
+        b.Property(p => p.Price).HasPrecision(10, 2);
+        b.HasIndex(p => p.Title).IsUnique();
+    }
+}
+
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.ApplyConfigurationsFromAssembly(typeof(ShopContext).Assembly);
+}
+```
+
+Fluent API умеет всё, что атрибуты, и больше: индексы, составные ключи, преобразования значений. При конфликте **Fluent API побеждает** атрибуты, а атрибуты — конвенции. Многие команды держат сущности чистыми и всю настройку пишут через Fluent API.
+
+```quiz
+id: key-convention
+type: choice
+prompt: "Класс Invoice со свойствами InvoiceId, Number и Total, без атрибутов и настройки. Что EF Core выберет первичным ключом?"
+options:
+  - "InvoiceId — по конвенции <Класс>Id"
+  - "Number — первое строковое свойство"
+  - "Ничего, будет ошибка: ключ не найден"
+  - "Создаст скрытый столбец Id"
+answer: 0
+explain: |
+  Конвенция ищет свойство `Id`, а если его нет — `<ИмяКласса>Id`.
+variants:
+  - prompt: "Класс AuditEntry со свойствами EntryNo, Text и CreatedAt, без атрибутов и настройки. Что произойдёт при построении модели?"
+    options:
+      - "Ошибка: у сущности не найден первичный ключ — нужен [Key] или HasKey"
+      - "Ключом станет EntryNo"
+      - "Ключом станет CreatedAt"
+      - "EF Core создаст скрытый ключ Id"
+    explain: |
+      Ни `Id`, ни `AuditEntryId` нет, поэтому конвенция ключ не находит. Таблицы без ключа можно отобразить только явно — `HasNoKey()`, и такие сущности доступны лишь для чтения.
+```
+
+```quiz
+id: fluent-vs-annotations
+type: choice
+prompt: На свойстве Title стоит [MaxLength(100)], а в OnModelCreating — HasMaxLength(200). Какая длина окажется в модели?
+options:
+  - "200 — Fluent API имеет приоритет над атрибутами"
+  - "100 — атрибут ближе к свойству"
+  - "Ошибка конфликта настроек"
+  - "Без ограничения длины"
+answer: 0
+explain: |
+  Порядок приоритета: конвенции < атрибуты < Fluent API.
+```
+
+::::
+
+::::part Связи
+
+### Один ко многим
+
+Самая частая связь: у покупателя много заказов, у заказа один покупатель. В модели выше:
+
+- `Order.CustomerId` — **внешний ключ**;
+- `Order.Customer` — **навигационное свойство** на «одну» сторону;
+- `Customer.Orders` — навигационная **коллекция**.
+
+EF Core находит связь по конвенциям. То же явно:
+
+```csharp
+modelBuilder.Entity<Order>()
+    .HasOne(o => o.Customer)
+    .WithMany(c => c.Orders)
+    .HasForeignKey(o => o.CustomerId)
+    .OnDelete(DeleteBehavior.Restrict);
+```
+
+Если свойства внешнего ключа нет, а навигация есть, EF Core создаст **теневое свойство** (shadow property) `CustomerId` — столбец в таблице есть, а свойства в классе нет.
+
+### Удаление
+
+Для **обязательной** связи (FK не допускает NULL) по умолчанию включено **каскадное удаление**: удалили покупателя — удалятся его заказы. Для необязательной связи FK зануляется. Каскад удобен для частей целого (позиции заказа), но опасен для независимых данных — там ставят `Restrict`.
+
+### Многие ко многим
+
+Товар в нескольких категориях, в категории много товаров. Достаточно двух коллекций:
+
+```csharp
+public class Product  { public int Id { get; set; } public List<Category> Categories { get; set; } = new(); }
+public class Category { public int Id { get; set; } public List<Product> Products { get; set; } = new(); }
+```
+
+EF Core сам создаст связующую таблицу `CategoryProduct` с двумя внешними ключами. Если у связи есть свои данные (дата добавления, позиция), связующую сущность описывают явно.
+
+### Один к одному
+
+Пользователь и профиль: `HasOne(u => u.Profile).WithOne(p => p.User).HasForeignKey<Profile>(p => p.UserId)`. Внешний ключ в зависимой таблице с уникальным индексом.
+
+:::level middle
+
+### Глобальные фильтры запросов
+
+Мягкое удаление или изоляция арендаторов (multi-tenancy) настраиваются один раз:
+
+```csharp
+modelBuilder.Entity<Order>().HasQueryFilter(o => !o.IsDeleted);
+```
+
+Фильтр добавляется ко **всем** запросам к `Order`, включая `Include`. Отключить для запроса — `IgnoreQueryFilters()`.
+
+### Наследование
+
+Иерархию классов EF Core отображает тремя способами: **TPH** (одна таблица на всю иерархию со столбцом-дискриминатором — по умолчанию), **TPT** (таблица на каждый тип, связанная по ключу, — медленнее из-за JOIN), **TPC** (таблица на каждый конкретный тип со всеми столбцами).
+
+### Owned types и преобразования
+
+Объект-значение (`Address` с улицей и городом) без своей таблицы — `OwnsOne(o => o.ShippingAddress)`: его свойства становятся столбцами таблицы владельца. `HasConversion` хранит значение в другом виде: например, enum строкой вместо числа.
+
+```quiz
+id: query-filter
+type: choice
+prompt: "Настроен HasQueryFilter(o => !o.IsDeleted) для Order. Что вернёт db.Orders.CountAsync()?"
+options:
+  - "Число неудалённых заказов: фильтр добавляется ко всем запросам к Order"
+  - "Число всех заказов, фильтр работает только в Where"
+  - "Ошибку: фильтр нужно вызывать явно"
+  - "Число удалённых заказов"
+answer: 0
+explain: |
+  Глобальный фильтр встраивается в каждый запрос. Чтобы увидеть удалённые, нужен `IgnoreQueryFilters()`.
+```
+
+:::
+
+```quiz
+id: one-to-many
+type: choice
+prompt: "В классе Order есть навигация public Customer Customer { get; set; }, но нет свойства CustomerId. Что сделает EF Core?"
+options:
+  - "Создаст теневое свойство CustomerId: столбец внешнего ключа в таблице будет, свойства в классе — нет"
+  - "Выдаст ошибку: внешний ключ обязателен"
+  - "Не создаст связь"
+  - "Сохранит покупателя внутри строки заказа как JSON"
+answer: 0
+explain: |
+  Внешний ключ нужен в таблице всегда. Если его нет в классе, EF Core заводит теневое свойство и управляет им сам.
+variants:
+  - prompt: Обязательная связь «покупатель — заказы» настроена по конвенциям. Что произойдёт с заказами при удалении покупателя через EF Core?
+    options:
+      - "Удалятся каскадно — так по умолчанию для обязательной связи"
+      - "Останутся с CustomerId = NULL"
+      - "Удаление покупателя будет запрещено"
+      - "Заказы перейдут другому покупателю"
+    explain: |
+      Для обязательной связи по умолчанию `Cascade`. Если это нежелательно, ставят `OnDelete(DeleteBehavior.Restrict)`.
+```
+
+```quiz
+id: many-to-many
+type: choice
+prompt: У Product есть List<Category> Categories, у Category — List<Product> Products. Что EF Core создаст в базе?
+options:
+  - "Связующую таблицу с двумя внешними ключами"
+  - "Столбец-массив в таблице товаров"
+  - "Ничего, такие связи не поддерживаются"
+  - "Дубликаты товаров для каждой категории"
+answer: 0
+explain: |
+  Связь «многие ко многим» в реляционной базе — всегда отдельная таблица. С EF Core 5 её можно не описывать классом.
+```
+
+::::
+
+::::practice
+
+```quiz
+id: key-task
+type: code
+lang: csharp
+prompt: |
+  Допишите `KeyConvention.FindKey` — поиск первичного ключа по конвенции EF Core. `entity` — имя класса, `properties` — имена его свойств. Сначала ищется свойство `Id`, затем `<entity>Id`; сравнение без учёта регистра, возвращается имя свойства в том написании, как оно объявлено. Если ничего не найдено — `InvalidOperationException` с сообщением `"The entity type '<entity>' requires a primary key to be defined."`.
+starter: |
+  public static class KeyConvention
+  {
+      public static string FindKey(string entity, List<string> properties)
+      {
+      }
+  }
+tests: |
+  Assert.Equal("Id", KeyConvention.FindKey("Order", new List<string> { "CreatedAt", "Id", "Total" }));
+  Assert.Equal("InvoiceId", KeyConvention.FindKey("Invoice", new List<string> { "Number", "InvoiceId" }));
+  Assert.Equal("ID", KeyConvention.FindKey("Tag", new List<string> { "ID", "Name" }));
+  Assert.Equal("customerid", KeyConvention.FindKey("Customer", new List<string> { "customerid", "Name" }));
+  Assert.Equal("Id", KeyConvention.FindKey("Product", new List<string> { "ProductId", "Id" }));
+  var e = Assert.Throws<InvalidOperationException>(() => KeyConvention.FindKey("AuditEntry", new List<string> { "EntryNo", "Text" }));
+  Assert.Equal("The entity type 'AuditEntry' requires a primary key to be defined.", e.Message);
+solution: |
+  public static class KeyConvention
+  {
+      public static string FindKey(string entity, List<string> properties)
+      {
+          foreach (var candidate in new[] { "Id", entity + "Id" })
+          {
+              var found = properties.FirstOrDefault(p => string.Equals(p, candidate, StringComparison.OrdinalIgnoreCase));
+              if (found is not null)
+                  return found;
+          }
+          throw new InvalidOperationException($"The entity type '{entity}' requires a primary key to be defined.");
+      }
+  }
+explain: |
+  Порядок важен: если есть и `Id`, и `ProductId`, ключом станет `Id`, а `ProductId` — обычным столбцом. Это та самая ошибка «requires a primary key», которую EF Core выдаёт при старте, если конвенция не сработала.
+variants:
+  - prompt: |
+      Допишите `ForeignKeyConvention.Find` — поиск внешнего ключа для навигации. Кандидаты по порядку: `<навигация><ключ главной сущности>` (навигация `Buyer`, ключ `Id` → `BuyerId`), затем `<главная сущность><ключ>` (`CustomerId`). Сравнение без учёта регистра, имя возвращается как объявлено, `IsShadow = false`. Если ни одного нет — теневое свойство: `Name = <навигация><ключ>`, `IsShadow = true`.
+    starter: |
+      public class FkResult
+      {
+          public string Name { get; set; } = "";
+          public bool IsShadow { get; set; }
+      }
+
+      public static class ForeignKeyConvention
+      {
+          public static FkResult Find(string navigation, string principalEntity, string principalKey, List<string> dependentProperties)
+          {
+          }
+      }
+    tests: |
+      var a = ForeignKeyConvention.Find("Customer", "Customer", "Id", new List<string> { "Id", "CustomerId", "Total" });
+      Assert.Equal("CustomerId", a.Name);
+      Assert.False(a.IsShadow);
+
+      var b = ForeignKeyConvention.Find("Buyer", "Customer", "Id", new List<string> { "Id", "CustomerId", "BuyerId" });
+      Assert.Equal("BuyerId", b.Name);
+
+      var c = ForeignKeyConvention.Find("Buyer", "Customer", "Id", new List<string> { "Id", "customerID" });
+      Assert.Equal("customerID", c.Name);
+      Assert.False(c.IsShadow);
+
+      var d = ForeignKeyConvention.Find("Author", "User", "UserId", new List<string> { "Id", "Title" });
+      Assert.Equal("AuthorUserId", d.Name);
+      Assert.True(d.IsShadow);
+
+      var e = ForeignKeyConvention.Find("Author", "User", "UserId", new List<string> { "Id", "UserUserId" });
+      Assert.Equal("UserUserId", e.Name);
+    solution: |
+      public class FkResult
+      {
+          public string Name { get; set; } = "";
+          public bool IsShadow { get; set; }
+      }
+
+      public static class ForeignKeyConvention
+      {
+          public static FkResult Find(string navigation, string principalEntity, string principalKey, List<string> dependentProperties)
+          {
+              foreach (var candidate in new[] { navigation + principalKey, principalEntity + principalKey })
+              {
+                  var found = dependentProperties.FirstOrDefault(p => string.Equals(p, candidate, StringComparison.OrdinalIgnoreCase));
+                  if (found is not null)
+                      return new FkResult { Name = found };
+              }
+              return new FkResult { Name = navigation + principalKey, IsShadow = true };
+          }
+      }
+    explain: |
+      Если имя внешнего ключа не подходит под конвенцию, EF Core молча создаст теневой столбец, а ваше свойство останется обычным столбцом без связи. Поэтому при нестандартных именах внешний ключ указывают явно: `HasForeignKey(o => o.BuyerRef)`.
+```
+
+```quiz
+id: snake-task
+type: code
+lang: csharp
+prompt: |
+  Допишите `SnakeCase.Convert` — преобразование имени из C# в snake_case, как это делает `UseSnakeCaseNamingConvention`. Подчёркивание ставится перед заглавной буквой, если перед ней строчная буква или цифра, а также перед заглавной, за которой следует строчная, если перед ней тоже заглавная (конец аббревиатуры: `HTTPRequest` → `http_request`). Затем всё переводится в нижний регистр (`ToLowerInvariant`). Цифры остаются на месте без подчёркивания перед ними.
+starter: |
+  public static class SnakeCase
+  {
+      public static string Convert(string name)
+      {
+      }
+  }
+tests: |
+  Assert.Equal("order_item", SnakeCase.Convert("OrderItem"));
+  Assert.Equal("customer_id", SnakeCase.Convert("CustomerId"));
+  Assert.Equal("created_at", SnakeCase.Convert("CreatedAt"));
+  Assert.Equal("http_request", SnakeCase.Convert("HTTPRequest"));
+  Assert.Equal("user_id", SnakeCase.Convert("UserID"));
+  Assert.Equal("address_line2", SnakeCase.Convert("AddressLine2"));
+  Assert.Equal("line2_text", SnakeCase.Convert("Line2Text"));
+  Assert.Equal("id", SnakeCase.Convert("Id"));
+  Assert.Equal("orders", SnakeCase.Convert("Orders"));
+  Assert.Equal("is_vip", SnakeCase.Convert("IsVIP"));
+solution: |
+  using System.Text;
+
+  public static class SnakeCase
+  {
+      public static string Convert(string name)
+      {
+          var sb = new StringBuilder();
+          for (int i = 0; i < name.Length; i++)
+          {
+              char c = name[i];
+              if (i > 0 && char.IsUpper(c))
+              {
+                  char prev = name[i - 1];
+                  bool nextLower = i + 1 < name.Length && char.IsLower(name[i + 1]);
+                  if (char.IsLower(prev) || char.IsDigit(prev) || (char.IsUpper(prev) && nextLower))
+                      sb.Append('_');
+              }
+              sb.Append(c);
+          }
+          return sb.ToString().ToLowerInvariant();
+      }
+  }
+explain: |
+  В PostgreSQL идентификаторы без кавычек приводятся к нижнему регистру, поэтому имена в snake_case удобнее: `SELECT customer_id FROM orders` работает без кавычек, а `"CustomerId"` пришлось бы всегда писать в кавычках.
+variants:
+  - prompt: |
+      Допишите `ColumnMapper.Sql` — описание столбца PostgreSQL для свойства, как его выбирает Npgsql. Типы: `int` → `integer`, `long` → `bigint`, `bool` → `boolean`, `decimal` → `numeric`, `Guid` → `uuid`, `DateTime` и `DateTimeOffset` → `timestamp with time zone`, `DateOnly` → `date`, `string` → `text`, а при заданной `maxLength` — `character varying(N)`. Результат: `<имя> <тип> NOT NULL` или `<имя> <тип> NULL` в зависимости от `nullable`. Неизвестный тип — `NotSupportedException`.
+    starter: |
+      public static class ColumnMapper
+      {
+          public static string Sql(string column, string clrType, bool nullable, int? maxLength)
+          {
+          }
+      }
+    tests: |
+      Assert.Equal("id integer NOT NULL", ColumnMapper.Sql("id", "int", false, null));
+      Assert.Equal("title character varying(200) NOT NULL", ColumnMapper.Sql("title", "string", false, 200));
+      Assert.Equal("note text NULL", ColumnMapper.Sql("note", "string", true, null));
+      Assert.Equal("total numeric NOT NULL", ColumnMapper.Sql("total", "decimal", false, null));
+      Assert.Equal("created_at timestamp with time zone NOT NULL", ColumnMapper.Sql("created_at", "DateTime", false, null));
+      Assert.Equal("shipped_at timestamp with time zone NULL", ColumnMapper.Sql("shipped_at", "DateTimeOffset", true, null));
+      Assert.Equal("birthday date NULL", ColumnMapper.Sql("birthday", "DateOnly", true, null));
+      Assert.Equal("external_id uuid NOT NULL", ColumnMapper.Sql("external_id", "Guid", false, null));
+      Assert.Equal("views bigint NOT NULL", ColumnMapper.Sql("views", "long", false, null));
+      Assert.Equal("is_vip boolean NOT NULL", ColumnMapper.Sql("is_vip", "bool", false, null));
+      Assert.Throws<NotSupportedException>(() => ColumnMapper.Sql("x", "Stream", false, null));
+    solution: |
+      public static class ColumnMapper
+      {
+          public static string Sql(string column, string clrType, bool nullable, int? maxLength)
+          {
+              string type = clrType switch
+              {
+                  "int" => "integer",
+                  "long" => "bigint",
+                  "bool" => "boolean",
+                  "decimal" => "numeric",
+                  "Guid" => "uuid",
+                  "DateTime" or "DateTimeOffset" => "timestamp with time zone",
+                  "DateOnly" => "date",
+                  "string" => maxLength is int n ? $"character varying({n})" : "text",
+                  _ => throw new NotSupportedException(clrType),
+              };
+              return $"{column} {type} {(nullable ? "NULL" : "NOT NULL")}";
+          }
+      }
+    explain: |
+      В PostgreSQL `text` и `varchar(n)` хранятся одинаково, и ограничение длины — только проверка. `DateTime` сохраняется как `timestamptz`, поэтому Npgsql требует `DateTimeKind.Utc`: локальное время без пояса сохранить нельзя.
+```
+
+::::
+
+::::traps
+
+- **`DbContext` — scoped и не потокобезопасен**: не singleton, не static, не параллельные запросы.
+- **Ключ по конвенции — `Id` или `<Класс>Id`**; иначе ошибка при старте.
+- **Fluent API > атрибуты > конвенции.**
+- **Нет свойства FK — будет теневое свойство**; неподходящее имя FK — тоже.
+- **Обязательная связь удаляется каскадно по умолчанию.**
+- **В PostgreSQL имена в PascalCase требуют кавычек** — подключайте snake_case.
+- **`DateTime` для `timestamptz` — только UTC.**
+
+::::
+
+::::summary
+
+```quiz
+id: dbcontext-recall
+type: recall
+prompt: Что такое DbContext и как EF Core строит модель?
+answer: |
+  **EF Core** — ORM: модель по классам, LINQ → SQL, материализация, отслеживание изменений и `SaveChanges`. Для PostgreSQL — провайдер Npgsql.
+  **DbContext** — единица работы: `DbSet<T>` для запросов; `AddDbContext` → scoped; не потокобезопасен, короткоживущий.
+  **Конвенции:** таблица — имя `DbSet`; ключ `Id`/`<Класс>Id` (целый → identity); NULL по nullable; FK `<Навигация>Id`; `string` → `text`, `DateTime` → `timestamptz` (UTC). `UseSnakeCaseNamingConvention` для PostgreSQL.
+  **Настройка:** атрибуты (`[Key]`, `[MaxLength]`, `[Column]`) и Fluent API (`OnModelCreating`, `IEntityTypeConfiguration<T>`); приоритет: конвенции < атрибуты < Fluent.
+  **Связи:** один ко многим (`HasOne/WithMany/HasForeignKey`), теневой FK; обязательная связь — каскадное удаление; многие ко многим — автоматическая связующая таблица; один к одному — FK с уникальным индексом.
+  **Middle:** `HasQueryFilter` (мягкое удаление, арендаторы), TPH/TPT/TPC, owned types, `HasConversion`.
+```
+
+::::
+
+::::test
+
+```quiz
+id: test-unit-of-work
+type: choice
+part: "DbContext и DbSet"
+prompt: Какой паттерн реализует DbContext?
+options:
+  - "Единица работы: собирает изменения и сохраняет их вместе в SaveChanges"
+  - "Одиночка (singleton)"
+  - "Наблюдатель"
+  - "Строитель"
+answer: 0
+explain: |
+  Контекст отслеживает изменения за время своей жизни и сохраняет их одним вызовом, в одной транзакции.
+```
+
+```quiz
+id: test-provider
+type: choice
+part: "DbContext и DbSet"
+prompt: Что нужно, чтобы EF Core работал с PostgreSQL?
+options:
+  - "Провайдер Npgsql.EntityFrameworkCore.PostgreSQL и вызов UseNpgsql при регистрации контекста"
+  - "Ничего, EF Core поддерживает PostgreSQL без пакетов"
+  - "Драйвер ODBC"
+  - "Только строка подключения в appsettings.json"
+answer: 0
+explain: |
+  EF Core не зависит от конкретной базы: генерацию SQL и работу с соединением берёт на себя провайдер.
+```
+
+```quiz
+id: test-static-context
+type: choice
+part: "DbContext и DbSet"
+prompt: Чем плох один статический DbContext на всё приложение?
+options:
+  - "Он не потокобезопасен и бесконечно копит отслеживаемые объекты"
+  - "Статические поля нельзя использовать в ASP.NET Core"
+  - "Он будет медленно подключаться"
+  - "Ничем, так экономятся ресурсы"
+answer: 0
+explain: |
+  Параллельные запросы сломают его, а память будет расти. Контекст — на одну единицу работы.
+```
+
+```quiz
+id: test-identity
+type: choice
+part: "Модель и конвенции"
+prompt: Как EF Core с Npgsql по умолчанию создаёт столбец для ключа public int Id?
+options:
+  - "integer GENERATED BY DEFAULT AS IDENTITY — значение генерирует база"
+  - "integer без автогенерации, значение задаёт код"
+  - "uuid"
+  - "text"
+answer: 0
+explain: |
+  Целочисленный ключ по конвенции генерируется базой. После `SaveChanges` EF Core записывает полученное значение в свойство `Id`.
+```
+
+```quiz
+id: test-nullable
+type: choice
+part: "Модель и конвенции"
+prompt: "Включены nullable reference types. Свойство public string? Comment { get; set; }. Каким будет столбец?"
+options:
+  - "Допускающим NULL"
+  - "NOT NULL"
+  - "Столбец не создастся"
+  - "NOT NULL со значением по умолчанию ''"
+answer: 0
+explain: |
+  `string?` — допускает null, значит и столбец допускает NULL. `string` без `?` дал бы NOT NULL.
+```
+
+```quiz
+id: test-quotes
+type: choice
+part: "Модель и конвенции"
+prompt: "EF Core создал в PostgreSQL таблицу \"Orders\". Почему запрос SELECT * FROM Orders в psql падает с ошибкой «relation \"orders\" does not exist»?"
+options:
+  - "Имена без кавычек PostgreSQL приводит к нижнему регистру, а таблица называется Orders с заглавной"
+  - "Таблица ещё не создана"
+  - "psql не поддерживает таблицы EF Core"
+  - "Нужно писать FROM dbo.Orders"
+answer: 0
+explain: |
+  Поэтому для PostgreSQL обычно включают snake_case-имена: `orders`, `customer_id`.
+```
+
+```quiz
+id: test-config-class
+type: choice
+part: "Модель и конвенции"
+prompt: Зачем настройку сущностей выносят в классы IEntityTypeConfiguration<T>?
+options:
+  - "Чтобы OnModelCreating не разрастался: настройка каждой сущности лежит в своём классе"
+  - "Без них Fluent API не работает"
+  - "Они быстрее атрибутов во время выполнения"
+  - "Это требование PostgreSQL"
+answer: 0
+explain: |
+  `ApplyConfigurationsFromAssembly` находит и применяет их все одной строкой.
+```
+
+```quiz
+id: test-dt-utc
+type: choice
+part: "Модель и конвенции"
+prompt: Npgsql выбрасывает ошибку при сохранении DateTime.Now в столбец timestamp with time zone. Как исправить?
+options:
+  - "Сохранять DateTime.UtcNow (Kind = Utc) или DateTimeOffset"
+  - "Сменить тип столбца на text"
+  - "Убрать столбец"
+  - "Округлить время до секунд"
+answer: 0
+explain: |
+  `timestamptz` хранит момент времени в UTC, и Npgsql не угадывает пояс у `DateTime` с `Kind = Local`.
+```
+
+```quiz
+id: test-restrict
+type: choice
+part: "Связи"
+prompt: Как запретить удаление покупателя, у которого есть заказы, на уровне модели?
+options:
+  - ".OnDelete(DeleteBehavior.Restrict) в настройке связи"
+  - "[Required] на Customer"
+  - "HasNoKey() у заказов"
+  - "Никак, только проверкой в коде"
+answer: 0
+explain: |
+  С `Restrict` внешний ключ не даст удалить покупателя, пока на него ссылаются заказы.
+```
+
+```quiz
+id: test-navigation
+type: choice
+part: "Связи"
+prompt: Что такое навигационное свойство?
+options:
+  - "Свойство, ссылающееся на связанную сущность или коллекцию: Order.Customer, Customer.Orders"
+  - "Свойство с первичным ключом"
+  - "Свойство, которое не сохраняется в базу"
+  - "Свойство с индексом"
+answer: 0
+explain: |
+  Навигации позволяют переходить между связанными объектами в коде, а в базе связь держит внешний ключ.
+```
+
+```quiz
+id: test-one-to-one
+type: choice
+part: "Связи"
+prompt: Как в базе устроена связь «один к одному» User — Profile?
+options:
+  - "Внешний ключ UserId в таблице профилей с уникальным индексом"
+  - "Обе сущности хранятся в одной строке одной таблицы"
+  - "Связующая таблица"
+  - "Внешние ключи в обеих таблицах без ограничений"
+answer: 0
+explain: |
+  Уникальность внешнего ключа гарантирует, что у пользователя не больше одного профиля.
+```
+
+```quiz
+id: test-tph
+type: choice
+part: "Связи"
+level: middle
+prompt: Как EF Core по умолчанию хранит иерархию классов Payment → CardPayment, CashPayment?
+options:
+  - "TPH: одна таблица на всю иерархию со столбцом-дискриминатором"
+  - "TPT: таблица на каждый класс"
+  - "TPC: таблица на каждый конкретный класс"
+  - "Наследование не поддерживается"
+answer: 0
+explain: |
+  TPH — самый быстрый вариант для запросов: без JOIN. Платой за это служат NULL в столбцах, специфичных для подклассов.
+```
+
+```quiz
+id: test-ignore-filters
+type: choice
+part: "Связи"
+level: middle
+prompt: Для Order настроен глобальный фильтр мягкого удаления. Как администратору получить и удалённые заказы?
+options:
+  - "db.Orders.IgnoreQueryFilters()"
+  - "db.Orders.Where(o => o.IsDeleted || !o.IsDeleted)"
+  - "Пересоздать контекст без OnModelCreating"
+  - "Никак"
+answer: 0
+explain: |
+  Фильтр всегда добавляется к запросу, и `Where` его не отменяет. Отключает его только `IgnoreQueryFilters`.
+```
+
+::::
