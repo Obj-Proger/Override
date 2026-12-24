@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <PackageReference Include="Basic.Reference.Assemblies.Net100" />
+    <PackageReference Include="Jint" />
     <PackageReference Include="Markdig" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <PackageReference Include="YamlDotNet" />
@@ -14,6 +15,11 @@
   <ItemGroup>
     <ProjectReference Include="..\Override.Content.Contracts\Override.Content.Contracts.csproj" />
     <ProjectReference Include="..\Override.Runner\Override.Runner.csproj" />
+  </ItemGroup>
+
+  <!-- The site's JavaScript harness: the builder runs JavaScript tasks with the same checks as the browser. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Override.Web\wwwroot\js\js-harness.js" LogicalName="js-harness.js" />
   </ItemGroup>
 
   <ItemGroup>

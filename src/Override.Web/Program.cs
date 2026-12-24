@@ -18,6 +18,7 @@ builder.Services.AddSingleton<SkillCard>();
 builder.Services.AddSingleton<ProgressTransfer>();
 builder.Services.AddSingleton<CodeRunService>();
 builder.Services.AddSingleton<SqlRunService>();
+builder.Services.AddSingleton<JavaScriptRunService>();
 
 var host = builder.Build();
 host.Services.GetRequiredService<ProfileStore>().Load();

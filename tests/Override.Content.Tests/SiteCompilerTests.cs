@@ -40,6 +40,44 @@ public sealed class SiteCompilerTests
             Assert.Contains(site.Diagnostics, d => d.Message.Contains("does not pass its tests", StringComparison.Ordinal));
     }
 
+    private const string JavaScriptTask = """
+        ```quiz
+        id: q-js
+        type: code
+        lang: javascript
+        prompt: Return one after a delay.
+        starter: |
+          async function one() {}
+        tests: |
+          assert.equal(await one(), 1);
+          assert.equal(clock.now(), 100);
+        solution: |
+          async function one() {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            return RESULT;
+          }
+        explain: One.
+        ```
+        """;
+
+    [Theory]
+    [InlineData("1", true)]
+    [InlineData("2", false)]
+    public void ChecksJavaScriptSolutions(string result, bool passes)
+    {
+        var task = JavaScriptTask.Replace("RESULT", result, StringComparison.Ordinal);
+        using var content = new TempContent()
+            .Section("lang/a", "Section A", 1)
+            .Write("lang/a/sample.md", Samples.ValidTopic.Replace("::::practice", "::::practice\n\n" + task, StringComparison.Ordinal));
+
+        var site = SiteCompiler.Compile(content.PathOf("lang"));
+
+        if (passes)
+            Assert.Empty(site.Diagnostics);
+        else
+            Assert.Contains(site.Diagnostics, d => d.Message.Contains("ожидалось 1, получено 2", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void KeepsTheTestApartFromTheLesson()
     {

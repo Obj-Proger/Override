@@ -1,9 +1,11 @@
 @*
-    A task to write code. C# runs in the browser against the task's tests; the first run downloads the compiler.
+    A task to write code. C# and JavaScript run in the browser against the task's tests; the first C# run downloads
+    the compiler, JavaScript runs in the browser's own engine.
     A passed or failed run is saved like any answer; code that does not compile is not counted.
 *@
 @inject CodeRunService Runner
 @inject SqlRunService Sql
+@inject JavaScriptRunService Js
 @inject ProgressStore Progress
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
@@ -29,7 +31,7 @@
 {
     <p class="question-hint">Запуск таких заданий прямо на странице скоро появится. Пока можно написать решение и сравнить его с эталоном.</p>
 }
-else if (_first && _result is null && !_running)
+else if (_first && _result is null && !_running && !IsJs)
 {
     <p class="question-hint">@(IsSql ? "Первый запуск загрузит PostgreSQL" : "Первый запуск загрузит компилятор C#"), это несколько мегабайт и несколько секунд.</p>
 }
@@ -111,15 +113,17 @@ else if (_first && _result is null && !_running)
     [Parameter]
     public EventCallback<AnswerResult> OnAnswered { get; set; }
 
-    private bool CanRun => Quiz is CodeQuiz { Language: "csharp" } or SqlQuiz;
+    private bool CanRun => Quiz is CodeQuiz { Language: "csharp" or "javascript" } or SqlQuiz;
 
     private bool IsSql => Quiz is SqlQuiz;
+
+    private bool IsJs => Quiz is CodeQuiz { Language: "javascript" };
 
     private string RunLabel => !_running
         ? (IsSql ? "Выполнить запрос" : "Запустить проверки")
         : IsSql
             ? (Sql.IsLoaded ? "Выполняем…" : "Загружаем PostgreSQL…")
-            : (Runner.IsLoaded ? "Проверяем…" : "Загружаем компилятор…");
+            : (IsJs || Runner.IsLoaded ? "Проверяем…" : "Загружаем компилятор…");
 
     private string Starter => Quiz switch
     {
@@ -144,7 +148,7 @@ else if (_first && _result is null && !_running)
     {
         CodeRunStatus.Passed => IsSql ? "Результат совпадает с ожидаемым." : "Все проверки пройдены.",
         CodeRunStatus.Failed => IsSql ? "Результат не совпадает с ожидаемым." : "Проверка не пройдена.",
-        CodeRunStatus.CompileError => IsSql ? "Запрос не выполнился." : "Код не компилируется.",
+        CodeRunStatus.CompileError => IsSql ? "Запрос не выполнился." : IsJs ? "В коде синтаксическая ошибка." : "Код не компилируется.",
         CodeRunStatus.Stopped => "Выполнение остановлено.",
         _ => "Во время выполнения возникло исключение.",
     };
@@ -171,6 +175,7 @@ else if (_first && _result is null && !_running)
             (CodeRunResult? Result, SqlTable? Table) run = Quiz switch
             {
                 SqlQuiz query => ToResult(await Sql.RunAsync(query, code)),
+                CodeQuiz { Language: "javascript" } task => (await Js.RunTestsAsync(code, task.Tests), null),
                 CodeQuiz task => (await Runner.RunTestsAsync(code, task.Tests), null),
                 _ => (null, null),
             };

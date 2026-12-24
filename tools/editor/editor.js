@@ -3,6 +3,7 @@
 
 import { autocompletion, closeBrackets, closeBracketsKeymap, insertBracket } from "@codemirror/autocomplete";
 import { cursorCharLeft, cursorCharRight, defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { javascript } from "@codemirror/lang-javascript";
 import { PostgreSQL, sql } from "@codemirror/lang-sql";
 import {
     HighlightStyle,
@@ -248,6 +249,7 @@ let nextId = 1;
 // Symbols that a phone keyboard hides on its second and third pages.
 const keys = {
     csharp: ["tab", "←", "→", "{", "}", "(", ")", "[", "]", ";", "=", "<", ">", "\"", ".", ",", "!", "&", "|", "+", "-", "*", "/", ":", "?", "_", "'"],
+    javascript: ["tab", "←", "→", "{", "}", "(", ")", "[", "]", ";", "=", "<", ">", "`", "\"", "'", ".", ",", "!", "&", "|", "+", "-", "*", "/", ":", "?", "$", "_"],
     sql: ["tab", "←", "→", "(", ")", "*", ",", ";", "=", "<", ">", "'", ".", "\"", "%", "_", "+", "-", "/", ":"],
 };
 
@@ -356,10 +358,10 @@ export function create(host, text, language, draftKey, baseline, tag) {
                 indentUnit.of("    "),
                 EditorState.tabSize.of(4),
                 keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
-                syntax.of(language === "sql" ? sql({ dialect: PostgreSQL }) : csharpLanguage(text)),
+                syntax.of(language === "sql" ? sql({ dialect: PostgreSQL }) : language === "javascript" ? javascript() : csharpLanguage(text)),
                 // A class declared or renamed while typing changes which names are types.
                 EditorView.updateListener.of((update) => {
-                    if (language === "sql" || !update.docChanged) return;
+                    if (language !== "csharp" || !update.docChanged) return;
                     const doc = update.state.doc.toString();
                     const now = declaredTypes(doc).join(",");
                     if (now === declared) return;

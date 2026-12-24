@@ -22,10 +22,10 @@ internal static class QuizReader
         ["sql"] = ["setup", "solution", "ordered"],
     };
 
-    private static readonly string[] _languages = ["csharp"];
+    private static readonly string[] _languages = ["csharp", "javascript"];
 
     /// <summary>Languages that <c>lang</c> may name for the code of a question that is not a code task.</summary>
-    private static readonly string[] _codeLanguages = ["csharp", "sql"];
+    private static readonly string[] _codeLanguages = ["csharp", "sql", "javascript", "typescript", "html", "css"];
 
     public static Quiz? Read(string yaml, string file, int firstLine, ICollection<ContentDiagnostic> diagnostics) =>
         ReadWithVariants(yaml, file, firstLine, diagnostics)?.Quiz;

@@ -7,13 +7,14 @@ using Override.Runner;
 namespace Override.Content.Rendering;
 
 /// <summary>
-/// Runs every C# task the way the site will: the reference solution must pass its tests, otherwise the
+/// Runs every C# and JavaScript task the way the site will: the reference solution must pass its tests, otherwise the
 /// build fails, since a reader could never solve the task. A starter that already passes is reported too:
 /// such a task checks nothing.
 /// </summary>
 internal static class SolutionVerifier
 {
     private const string CSharpLanguage = "csharp";
+    private const string JavaScriptLanguage = "javascript";
 
     private static readonly Lazy<CSharpRunner> _runner = new(() => new CSharpRunner(Net100.References.All));
 
@@ -26,12 +27,12 @@ internal static class SolutionVerifier
                 .SelectMany(step => step.Blocks)
                 .OfType<QuizBlock>()
                 .SelectMany(block => block.AllVersions.Select(quiz => (block.Line, Quiz: quiz)))
-                .Where(item => item.Quiz is CodeQuiz { Language: CSharpLanguage });
+                .Where(item => item.Quiz is CodeQuiz { Language: CSharpLanguage or JavaScriptLanguage });
 
             foreach (var block in tasks)
             {
                 var task = (CodeQuiz)block.Quiz;
-                var solution = Run(task.Solution, task.Tests);
+                var solution = Run(task.Language, task.Solution, task.Tests);
                 if (!solution.Passed)
                 {
                     diagnostics.Add(new(
@@ -40,7 +41,7 @@ internal static class SolutionVerifier
                         $"The solution of '{task.Id}' does not pass its tests: {string.Join(" ", solution.Messages)}"));
                 }
 
-                if (Run(task.Starter, task.Tests).Passed)
+                if (Run(task.Language, task.Starter, task.Tests).Passed)
                 {
                     diagnostics.Add(new(
                         topic.FilePath,
@@ -52,7 +53,16 @@ internal static class SolutionVerifier
         }
     }
 
-    /// <summary>The builder is a console program without a synchronization context, so waiting here is safe.</summary>
-    private static RunResult Run(string code, string tests) =>
-        _runner.Value.RunTestsAsync(code, tests).GetAwaiter().GetResult();
+    private static (bool Passed, IReadOnlyList<string> Messages) Run(string language, string code, string tests)
+    {
+        if (language == JavaScriptLanguage)
+        {
+            var (status, messages) = JavaScriptTaskRunner.Run(code, tests);
+            return (status == "passed", messages);
+        }
+
+        // The builder is a console program without a synchronization context, so waiting here is safe.
+        var result = _runner.Value.RunTestsAsync(code, tests).GetAwaiter().GetResult();
+        return (result.Passed, result.Messages);
+    }
 }
