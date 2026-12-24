@@ -2,7 +2,8 @@
 importScripts("js-harness.js");
 
 self.onmessage = async (event) => {
-    const { code, tests } = event.data;
-    const result = await self.overrideJs.run(code, tests);
+    const { code, tests, language } = event.data;
+    if (language === "typescript" && !self.overrideTs) importScripts("ts-strip.js");
+    const result = await self.overrideJs.run(code, tests, language);
     self.postMessage(result);
 };

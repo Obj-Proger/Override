@@ -1,5 +1,6 @@
 using System.Reflection;
 using Jint;
+using Acornima.Ast;
 
 namespace Override.Content.Rendering;
 
@@ -9,16 +10,15 @@ namespace Override.Content.Rendering;
 /// </summary>
 internal static class JavaScriptTaskRunner
 {
-    private static readonly Lazy<string> _harness = new(() =>
-    {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("js-harness.js")
-            ?? throw new InvalidOperationException("The JavaScript harness is not embedded.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    });
+    private static readonly Lazy<Prepared<Script>> _harness = new(() => Engine.PrepareScript(ReadResource("js-harness.js")));
+
+    private static readonly Lazy<Prepared<Script>> _typeStripper = new(() => Engine.PrepareScript(ReadResource("ts-strip.js")));
 
     /// <summary>The status is passed, failed, error or compile, as the harness reports it, or stopped after the limits.</summary>
-    public static (string Status, IReadOnlyList<string> Messages) Run(string code, string tests)
+    /// <param name="code">The code to check.</param>
+    /// <param name="tests">The task's tests.</param>
+    /// <param name="language">"javascript" or "typescript": TypeScript has its types removed first, as in the browser.</param>
+    public static (string Status, IReadOnlyList<string> Messages) Run(string code, string tests, string language)
     {
         using var engine = new Engine(options => options
             .TimeoutInterval(TimeSpan.FromSeconds(10))
@@ -28,9 +28,12 @@ internal static class JavaScriptTaskRunner
         try
         {
             engine.Execute(_harness.Value);
+            if (language == "typescript")
+                engine.Execute(_typeStripper.Value);
             engine.SetValue("__code", code);
             engine.SetValue("__tests", tests);
-            var result = engine.Evaluate("overrideJs.run(__code, __tests)").UnwrapIfPromise().AsObject();
+            engine.SetValue("__language", language);
+            var result = engine.Evaluate("overrideJs.run(__code, __tests, __language)").UnwrapIfPromise().AsObject();
             var messages = result.Get("messages").AsArray().Select(m => m.ToString()).ToList();
             return (result.Get("status").AsString(), messages);
         }
@@ -38,5 +41,13 @@ internal static class JavaScriptTaskRunner
         {
             return ("stopped", [exception.Message]);
         }
+    }
+
+    private static string ReadResource(string name)
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)
+            ?? throw new InvalidOperationException($"The script '{name}' is not embedded.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 }

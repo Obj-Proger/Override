@@ -113,11 +113,11 @@ else if (_first && _result is null && !_running && !IsJs)
     [Parameter]
     public EventCallback<AnswerResult> OnAnswered { get; set; }
 
-    private bool CanRun => Quiz is CodeQuiz { Language: "csharp" or "javascript" } or SqlQuiz;
+    private bool CanRun => Quiz is CodeQuiz { Language: "csharp" or "javascript" or "typescript" } or SqlQuiz;
 
     private bool IsSql => Quiz is SqlQuiz;
 
-    private bool IsJs => Quiz is CodeQuiz { Language: "javascript" };
+    private bool IsJs => Quiz is CodeQuiz { Language: "javascript" or "typescript" };
 
     private string RunLabel => !_running
         ? (IsSql ? "Выполнить запрос" : "Запустить проверки")
@@ -175,7 +175,7 @@ else if (_first && _result is null && !_running && !IsJs)
             (CodeRunResult? Result, SqlTable? Table) run = Quiz switch
             {
                 SqlQuiz query => ToResult(await Sql.RunAsync(query, code)),
-                CodeQuiz { Language: "javascript" } task => (await Js.RunTestsAsync(code, task.Tests), null),
+                CodeQuiz { Language: "javascript" or "typescript" } task => (await Js.RunTestsAsync(code, task.Tests, task.Language), null),
                 CodeQuiz task => (await Runner.RunTestsAsync(code, task.Tests), null),
                 _ => (null, null),
             };

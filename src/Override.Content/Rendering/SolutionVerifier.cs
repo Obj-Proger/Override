@@ -7,7 +7,7 @@ using Override.Runner;
 namespace Override.Content.Rendering;
 
 /// <summary>
-/// Runs every C# and JavaScript task the way the site will: the reference solution must pass its tests, otherwise the
+/// Runs every C#, JavaScript and TypeScript task the way the site will: the reference solution must pass its tests, otherwise the
 /// build fails, since a reader could never solve the task. A starter that already passes is reported too:
 /// such a task checks nothing.
 /// </summary>
@@ -15,6 +15,7 @@ internal static class SolutionVerifier
 {
     private const string CSharpLanguage = "csharp";
     private const string JavaScriptLanguage = "javascript";
+    private const string TypeScriptLanguage = "typescript";
 
     private static readonly Lazy<CSharpRunner> _runner = new(() => new CSharpRunner(Net100.References.All));
 
@@ -27,7 +28,7 @@ internal static class SolutionVerifier
                 .SelectMany(step => step.Blocks)
                 .OfType<QuizBlock>()
                 .SelectMany(block => block.AllVersions.Select(quiz => (block.Line, Quiz: quiz)))
-                .Where(item => item.Quiz is CodeQuiz { Language: CSharpLanguage or JavaScriptLanguage });
+                .Where(item => item.Quiz is CodeQuiz { Language: CSharpLanguage or JavaScriptLanguage or TypeScriptLanguage });
 
             foreach (var block in tasks)
             {
@@ -55,9 +56,9 @@ internal static class SolutionVerifier
 
     private static (bool Passed, IReadOnlyList<string> Messages) Run(string language, string code, string tests)
     {
-        if (language == JavaScriptLanguage)
+        if (language is JavaScriptLanguage or TypeScriptLanguage)
         {
-            var (status, messages) = JavaScriptTaskRunner.Run(code, tests);
+            var (status, messages) = JavaScriptTaskRunner.Run(code, tests, language);
             return (status == "passed", messages);
         }
 

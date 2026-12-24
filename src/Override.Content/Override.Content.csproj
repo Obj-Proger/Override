@@ -20,6 +20,7 @@
   <!-- The site's JavaScript harness: the builder runs JavaScript tasks with the same checks as the browser. -->
   <ItemGroup>
     <EmbeddedResource Include="..\Override.Web\wwwroot\js\js-harness.js" LogicalName="js-harness.js" />
+    <EmbeddedResource Include="..\Override.Web\wwwroot\js\ts-strip.js" LogicalName="ts-strip.js" />
   </ItemGroup>
 
   <ItemGroup>

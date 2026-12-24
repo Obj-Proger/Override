@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Code editor bundle for the site, built from CodeMirror 6.",
   "scripts": {
-    "build": "esbuild editor.js --bundle --format=esm --minify --legal-comments=eof --target=es2020 --outfile=../../src/Override.Web/wwwroot/lib/editor/editor.js"
+    "build": "esbuild editor.js --bundle --format=esm --minify --legal-comments=eof --target=es2020 --outfile=../../src/Override.Web/wwwroot/lib/editor/editor.js && esbuild ts-strip.js --bundle --format=iife --minify --legal-comments=eof --target=es2020 --outfile=../../src/Override.Web/wwwroot/js/ts-strip.js"
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.18.0",
@@ -16,6 +16,7 @@
     "@codemirror/state": "^6.5.0",
     "@codemirror/view": "^6.36.0",
     "@lezer/highlight": "^1.2.0",
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "sucrase": "^3.35.1"
   }
 }

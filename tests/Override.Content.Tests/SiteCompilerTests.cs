@@ -78,6 +78,46 @@ public sealed class SiteCompilerTests
             Assert.Contains(site.Diagnostics, d => d.Message.Contains("ожидалось 1, получено 2", StringComparison.Ordinal));
     }
 
+    private const string TypeScriptTask = """
+        ```quiz
+        id: q-ts
+        type: code
+        lang: typescript
+        prompt: Sum the totals.
+        starter: |
+          interface Line { total: number }
+          function sum(lines: Line[]): number {}
+        tests: |
+          const lines: Line[] = [{ total: 2 }, { total: 3 }];
+          assert.equal(sum(lines), 5);
+        solution: |
+          interface Line { total: number }
+          function sum(lines: Line[]): number {
+            return lines.reduce((acc: number, line) => acc + line.total, RESULT);
+          }
+        explain: Sum.
+        ```
+        """;
+
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData("1", false)]
+    [InlineData("0 as const +", false)]
+    public void ChecksTypeScriptSolutions(string start, bool passes)
+    {
+        var task = TypeScriptTask.Replace("RESULT", start, StringComparison.Ordinal);
+        using var content = new TempContent()
+            .Section("lang/a", "Section A", 1)
+            .Write("lang/a/sample.md", Samples.ValidTopic.Replace("::::practice", "::::practice\n\n" + task, StringComparison.Ordinal));
+
+        var site = SiteCompiler.Compile(content.PathOf("lang"));
+
+        if (passes)
+            Assert.Empty(site.Diagnostics);
+        else
+            Assert.Contains(site.Diagnostics, d => d.Message.Contains("does not pass its tests", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void KeepsTheTestApartFromTheLesson()
     {

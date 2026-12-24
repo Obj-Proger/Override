@@ -210,8 +210,21 @@
         return value;
     }
 
+    // TypeScript is run as JavaScript once its types are removed (ts-strip.js); the types are not checked.
+    function strip(code, tests, language) {
+        if (language !== "typescript") return { code, tests };
+        if (!global.overrideTs) throw new Error("TypeScript is not loaded.");
+        return { code: global.overrideTs.strip(code), tests: global.overrideTs.strip(tests) };
+    }
+
     // Returns { status: "passed" | "failed" | "error" | "compile", messages, output }.
-    async function run(code, tests) {
+    async function run(source, testSource, language) {
+        let code, tests;
+        try {
+            ({ code, tests } = strip(source, testSource, language));
+        } catch (error) {
+            return { status: "compile", messages: [String(error && error.message ? error.message : error)], output: "" };
+        }
         const output = [];
         const write = (...args) => output.push(args.map((arg) => (typeof arg === "string" ? arg : show(arg))).join(" "));
         const console = { log: write, info: write, warn: write, error: write, debug: write };

@@ -2,7 +2,7 @@
 // is stopped. Each run gets a new worker, so nothing is left over from the previous one.
 const limitMs = 3000;
 
-export function run(code, tests) {
+export function run(code, tests, language) {
     return new Promise((resolve) => {
         let worker;
         try {
@@ -28,6 +28,6 @@ export function run(code, tests) {
             event.preventDefault();
             resolve({ status: "error", messages: [event.message || "Ошибка выполнения"], output: "" });
         };
-        worker.postMessage({ code, tests });
+        worker.postMessage({ code, tests, language });
     });
 }

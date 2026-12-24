@@ -14,13 +14,16 @@ public sealed class JavaScriptRunService(IJSRuntime js)
     private Task<IJSObjectReference>? _module;
 
     /// <summary>The result is read by hand from JSON: no reflection, so trimming cannot break it.</summary>
-    public async Task<CodeRunResult> RunTestsAsync(string code, string tests)
+    /// <param name="code">The reader's code.</param>
+    /// <param name="tests">The task's tests.</param>
+    /// <param name="language">"javascript" or "typescript".</param>
+    public async Task<CodeRunResult> RunTestsAsync(string code, string tests, string language = "javascript")
     {
         if (_module is null || _module.IsFaulted)
             _module = js.InvokeAsync<IJSObjectReference>("import", ModulePath).AsTask();
 
         var module = await _module;
-        var result = await module.InvokeAsync<JsonElement>("run", code, tests);
+        var result = await module.InvokeAsync<JsonElement>("run", code, tests, language);
         var status = result.GetProperty("status").GetString() switch
         {
             "passed" => CodeRunStatus.Passed,

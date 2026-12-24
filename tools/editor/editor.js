@@ -250,6 +250,7 @@ let nextId = 1;
 const keys = {
     csharp: ["tab", "←", "→", "{", "}", "(", ")", "[", "]", ";", "=", "<", ">", "\"", ".", ",", "!", "&", "|", "+", "-", "*", "/", ":", "?", "_", "'"],
     javascript: ["tab", "←", "→", "{", "}", "(", ")", "[", "]", ";", "=", "<", ">", "`", "\"", "'", ".", ",", "!", "&", "|", "+", "-", "*", "/", ":", "?", "$", "_"],
+    typescript: ["tab", "←", "→", "{", "}", "(", ")", "[", "]", ";", "=", "<", ">", "`", "\"", "'", ".", ",", "!", "&", "|", "+", "-", "*", "/", ":", "?", "$", "_"],
     sql: ["tab", "←", "→", "(", ")", "*", ",", ";", "=", "<", ">", "'", ".", "\"", "%", "_", "+", "-", "/", ":"],
 };
 
@@ -358,7 +359,7 @@ export function create(host, text, language, draftKey, baseline, tag) {
                 indentUnit.of("    "),
                 EditorState.tabSize.of(4),
                 keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
-                syntax.of(language === "sql" ? sql({ dialect: PostgreSQL }) : language === "javascript" ? javascript() : csharpLanguage(text)),
+                syntax.of(language === "sql" ? sql({ dialect: PostgreSQL }) : language === "javascript" ? javascript() : language === "typescript" ? javascript({ typescript: true, jsx: true }) : csharpLanguage(text)),
                 // A class declared or renamed while typing changes which names are types.
                 EditorView.updateListener.of((update) => {
                     if (language !== "csharp" || !update.docChanged) return;

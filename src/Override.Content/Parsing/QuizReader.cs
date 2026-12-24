@@ -22,7 +22,7 @@ internal static class QuizReader
         ["sql"] = ["setup", "solution", "ordered"],
     };
 
-    private static readonly string[] _languages = ["csharp", "javascript"];
+    private static readonly string[] _languages = ["csharp", "javascript", "typescript"];
 
     /// <summary>Languages that <c>lang</c> may name for the code of a question that is not a code task.</summary>
     private static readonly string[] _codeLanguages = ["csharp", "sql", "javascript", "typescript", "html", "css"];
