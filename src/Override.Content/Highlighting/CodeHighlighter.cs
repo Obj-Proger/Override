@@ -2,7 +2,7 @@ namespace Override.Content.Highlighting;
 
 /// <summary>
 /// Turns code into highlighted HTML at build time, so the site shows colored code without any script.
-/// C#, SQL, XML and HTML, JavaScript and TypeScript, CSS and terminal commands are colored; other languages are
+/// C#, SQL, XML and HTML, Razor, JavaScript and TypeScript, CSS and terminal commands are colored; other languages are
 /// shown as plain text.
 /// </summary>
 public static class CodeHighlighter
@@ -15,6 +15,7 @@ public static class CodeHighlighter
     public const string TypeScript = "typescript";
     public const string HtmlLanguage = "html";
     public const string Css = "css";
+    public const string Razor = "razor";
 
     /// <summary>A complete &lt;pre&gt; block. Language is the info string of a fence, e.g. csharp or sql.</summary>
     public static string Block(string code, string? language)
@@ -34,6 +35,7 @@ public static class CodeHighlighter
         JavaScript or TypeScript => JavaScriptHighlighter.Highlight(code),
         HtmlLanguage => XmlHighlighter.Highlight(code),
         Css => CssHighlighter.Highlight(code),
+        Razor => RazorHighlighter.Highlight(code),
         _ => Html.Encode(code),
     };
 
@@ -51,6 +53,7 @@ public static class CodeHighlighter
             "typescript" or "ts" or "tsx" => TypeScript,
             "html" or "htm" => HtmlLanguage,
             "css" => Css,
+            "razor" or "cshtml" => Razor,
             _ => name,
         };
     }

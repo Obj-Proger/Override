@@ -119,6 +119,38 @@ public sealed class CodeHighlighterTests
     }
 
     [Fact]
+    public void ColorsRazorMarkupAndCSharp()
+    {
+        var html = CodeHighlighter.Highlight(
+            """
+            @page "/counter"
+            <h1 class="title">Count: @count</h1>
+            <button @onclick="() => count++">+1</button>
+            <Greeting Name="@user.Name" />
+            @foreach (var item in items)
+            {
+                <li>@item</li>
+            }
+
+            @code {
+                private int count;
+                private List<string> items = new();
+            }
+            """,
+            "razor");
+
+        Assert.Contains("<span class=\"c-kw\">@page</span> <span class=\"c-str\">\"/counter\"</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"c-xml-name\">h1</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"c-xml-attr\">class</span>=<span class=\"c-xml-val\">\"title\"</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"c-xml-attr\">@onclick</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"c-type\">Greeting</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"c-kw-ctrl\">@foreach</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"c-kw\">@code</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"c-kw\">private</span> <span class=\"c-kw\">int</span>", html, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"c-type\">List</span>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void OtherLanguagesArePlainText()
     {
         Assert.Equal("dotnet build &amp;&amp; echo &lt;ok&gt;", CodeHighlighter.Highlight("dotnet build && echo <ok>", "text"));

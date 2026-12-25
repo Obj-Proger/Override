@@ -27,7 +27,10 @@ internal static partial class CSharpHighlighter
 
     private static readonly Lazy<Project> _project = new(CreateProject);
 
-    public static string Highlight(string code)
+    public static string Highlight(string code) => TokenRuns.ToHtml(code, Classes(code));
+
+    /// <summary>The CSS class of every character of the code, or null where it stays plain.</summary>
+    public static string?[] Classes(string code)
     {
         var document = _project.Value.AddDocument("Snippet.cs", SourceText.From(code));
         var spans = Classifier
@@ -58,7 +61,7 @@ internal static partial class CSharpHighlighter
         }
 
         MarkEscapes(document, classes, priorities);
-        return TokenRuns.ToHtml(code, classes);
+        return classes;
     }
 
     [GeneratedRegex("\\\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|x[0-9A-Fa-f]{1,4}|.)")]

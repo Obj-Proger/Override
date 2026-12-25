@@ -25,7 +25,7 @@ internal static class QuizReader
     private static readonly string[] _languages = ["csharp", "javascript", "typescript"];
 
     /// <summary>Languages that <c>lang</c> may name for the code of a question that is not a code task.</summary>
-    private static readonly string[] _codeLanguages = ["csharp", "sql", "javascript", "typescript", "html", "css"];
+    private static readonly string[] _codeLanguages = ["csharp", "sql", "javascript", "typescript", "html", "css", "razor"];
 
     public static Quiz? Read(string yaml, string file, int firstLine, ICollection<ContentDiagnostic> diagnostics) =>
         ReadWithVariants(yaml, file, firstLine, diagnostics)?.Quiz;
