@@ -12,6 +12,13 @@
     {
         <p role="status">Читаю ссылку…</p>
     }
+    else if (_data is null && _otherVersion)
+    {
+        <p>Ссылка сделана на другой версии сайта: в ней другой список вопросов. Обновите страницу на обоих устройствах, создайте ссылку заново и откройте её.</p>
+        <div class="dialog-actions">
+            <button type="button" class="button-primary" @onclick="Cancel">Закрыть</button>
+        </div>
+    }
     else if (_data is null)
     {
         <p>Ссылка повреждена или обрезана: прогресс из неё не прочитать. Создайте ссылку заново и скопируйте её целиком.</p>
@@ -50,6 +57,7 @@
     public EventCallback OnClose { get; set; }
 
     private TransferData? _data;
+    private bool _otherVersion;
     private bool _loading = true;
     private bool _done;
 
@@ -57,7 +65,9 @@
     {
         _loading = true;
         _done = false;
-        _data = await Transfer.ReadAsync(Code);
+        var reading = await Transfer.ReadAsync(Code);
+        _data = reading.Data;
+        _otherVersion = reading.OtherSiteVersion;
         _loading = false;
     }
 

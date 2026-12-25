@@ -11,6 +11,7 @@
     <Project Path="tests/Override.Content.Tests/Override.Content.Tests.csproj" />
     <Project Path="tests/Override.Learning.Tests/Override.Learning.Tests.csproj" />
     <Project Path="tests/Override.Runner.Tests/Override.Runner.Tests.csproj" />
+    <Project Path="tests/Override.Web.Tests/Override.Web.Tests.csproj" />
   </Folder>
   <Folder Name="/.github/workflows/">
     <File Path=".github/workflows/pages.yml" />

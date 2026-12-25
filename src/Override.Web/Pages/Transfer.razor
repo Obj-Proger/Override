@@ -60,10 +60,10 @@
 
     protected override void OnInitialized() => _canShare = Mover.CanShare();
 
-    private void Create()
+    private async Task Create()
     {
         _message = null;
-        _link = Mover.CreateLink();
+        _link = await Mover.CreateLinkAsync();
     }
 
     protected override void OnAfterRender(bool firstRender)

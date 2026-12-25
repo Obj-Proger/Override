@@ -45,6 +45,12 @@ internal sealed partial class ProgressJsonContext : JsonSerializerContext
 /// <summary>Everything a transfer link carries: the progress and the chosen level and direction.</summary>
 public sealed record TransferData(int Version, ProgressData Progress, LearnerProfile? Profile);
 
+/// <summary>
+/// What was read from a transfer link: the data, or none if the link is damaged; <paramref name="OtherSiteVersion"/>
+/// tells that it was made by a site with other questions, so updating the page on both devices would help.
+/// </summary>
+public sealed record TransferReading(TransferData? Data, bool OtherSiteVersion = false);
+
 /// <summary>How an answer ended and whether it counted as a first attempt.</summary>
 public sealed record AnswerResult(Outcome Outcome, bool First, GivenAnswer? Given = null);
 

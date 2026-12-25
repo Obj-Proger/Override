@@ -23,35 +23,40 @@ public sealed class ProgressTransfer(
     /// <summary>The first form, compressed JSON: links made before the short form still open.</summary>
     private const string JsonMarker = "#import=";
 
-    public string CreateLink() => navigation.BaseUri + Marker + CompactTransfer.Pack(progress.Data, profile.Profile);
+    public async Task<string> CreateLinkAsync() =>
+        navigation.BaseUri + Marker + CompactTransfer.Pack(progress.Data, profile.Profile, await content.GetIndexAsync());
 
     /// <summary>The part after # of a link opened on this device, once: it is removed from the address.</summary>
     public string? TakeFromAddress() => ((IJSInProcessRuntime)js).Invoke<string?>("overrideTransfer.takeFromAddress");
 
-    /// <summary>Reads a whole link or just its code, of either form; null if it is damaged or not a transfer link.</summary>
-    public async Task<TransferData?> ReadAsync(string linkOrCode)
+    /// <summary>Reads a whole link or just its code, of any form; no data if it is damaged or not a transfer link.</summary>
+    public async Task<TransferReading> ReadAsync(string linkOrCode)
     {
         var text = linkOrCode.Trim();
         if (CodeAfter(text, Marker) is { } compact)
-            return compact.Length == 0 ? null : CompactTransfer.Unpack(compact, await content.GetIndexAsync());
+            return compact.Length == 0 ? new TransferReading(null) : CompactTransfer.Unpack(compact, await content.GetIndexAsync());
 
         var code = CodeAfter(text, JsonMarker) ?? text;
         if (code.Length == 0)
-            return null;
+            return new TransferReading(null);
 
         // A bare code without a marker can be of either form; the short one starts with its own version byte.
-        if (CodeAfter(text, JsonMarker) is null && CompactTransfer.Unpack(code, await content.GetIndexAsync()) is { } bare)
-            return bare;
+        if (CodeAfter(text, JsonMarker) is null)
+        {
+            var bare = CompactTransfer.Unpack(code, await content.GetIndexAsync());
+            if (bare.Data is not null || bare.OtherSiteVersion)
+                return bare;
+        }
 
         try
         {
             var json = await js.InvokeAsync<string>("overrideTransfer.unpack", code);
             var data = JsonSerializer.Deserialize(json, ProgressJsonContext.Default.TransferData);
-            return data is { Version: <= CurrentVersion, Progress: not null } ? data : null;
+            return new TransferReading(data is { Version: <= CurrentVersion, Progress: not null } ? data : null);
         }
         catch (Exception exception) when (exception is JSException or JsonException)
         {
-            return null;
+            return new TransferReading(null);
         }
     }
 
